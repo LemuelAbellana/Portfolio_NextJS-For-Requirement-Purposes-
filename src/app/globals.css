@@ -1,0 +1,180 @@
+@import 'tailwindcss';
+
+@source '../';
+
+@theme {
+    --font-display: 'Playfair Display', serif;
+    --font-sans: 'DM Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    --color-bg: #0b0a12;
+    --color-surface: #151220;
+    --color-primary: #552583;
+    --color-warm: #fdb927;
+    --color-muted: #b8c3d6;
+    --color-text: #f1f5f9;
+
+    --spacing-section: 6rem;
+}
+
+:root {
+    color: var(--color-text);
+    background-color: var(--color-bg);
+    scroll-behavior: smooth;
+}
+
+html,
+body,
+#app {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+body {
+    font-family: var(--font-sans);
+    background: radial-gradient(circle at 20% 10%, rgba(85, 37, 131, 0.26), transparent 42%),
+        radial-gradient(circle at 80% 20%, rgba(253, 185, 39, 0.12), transparent 35%),
+        radial-gradient(circle at 50% 88%, rgba(85, 37, 131, 0.28), transparent 46%),
+        linear-gradient(180deg, rgba(11, 10, 18, 0.98) 0%, rgba(16, 10, 28, 1) 48%, rgba(11, 9, 20, 1) 100%),
+        var(--color-bg);
+    color: var(--color-text);
+}
+
+html {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-warm) 85%, transparent) transparent;
+}
+
+html::-webkit-scrollbar {
+    width: 10px;
+}
+
+html::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--color-warm) 80%, transparent);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--color-warm) 100%, transparent);
+    background-clip: content-box;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.font-display {
+    font-family: var(--font-display);
+}
+
+.font-mono {
+    font-family: var(--font-mono);
+}
+
+.section-wrap {
+    padding-top: var(--spacing-section);
+    padding-bottom: var(--spacing-section);
+}
+
+#about.section-wrap {
+    padding-top: 0.25rem;
+}
+
+@media (min-width: 1024px) {
+    .section-wrap {
+        padding-top: 8rem;
+        padding-bottom: 8rem;
+    }
+
+    #about.section-wrap {
+        padding-top: 0.5rem;
+    }
+}
+
+.about-dots-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+}
+
+.about-dots-bg::before {
+    content: '';
+    position: absolute;
+    inset: -96px 0;
+    background-image: radial-gradient(circle, rgba(184, 195, 214, 0.24) 1.2px, transparent 1.2px);
+    background-size: 24px 24px;
+    background-position: 0 0;
+    animation: about-dots-rise 16s linear infinite;
+    will-change: background-position;
+}
+
+@keyframes about-dots-rise {
+    from {
+        background-position: 0 0;
+    }
+
+    to {
+        background-position: 0 -96px;
+    }
+}
+
+.section-grid-zoom {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+}
+
+.section-grid-zoom::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.hero-grid,
+.section-grid-zoom::before {
+    opacity: 0.16;
+    background-image:
+        linear-gradient(rgba(148, 163, 184, 0.25) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.25) 1px, transparent 1px);
+    background-size: 46px 46px;
+    transform-origin: center;
+    will-change: transform;
+    animation: grid-breathe 5s ease-in-out infinite;
+}
+
+@keyframes grid-breathe {
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.12);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .hero-grid,
+    .section-grid-zoom::before {
+        animation: none;
+    }
+}
