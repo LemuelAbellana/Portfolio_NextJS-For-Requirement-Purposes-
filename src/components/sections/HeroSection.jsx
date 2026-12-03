@@ -1,500 +1,200 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { gsap } from '@/lib/gsap';
+import { useLayoutEffect, useRef } from 'react';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { gsap, ScrollTrigger, SplitText, prefersReducedMotion } from '@/lib/gsap';
+import Button from '@/components/ui/Button';
+import Signature from '@/components/ui/Signature';
+import PlayerCard from '@/components/ui/PlayerCard';
+import { availability, valueProp, heroInfo, credibility } from '@/data/hero';
 
-export default function HeroSection({ profile }) {
-    const displayName = profile.name;
-    const profileTagline = profile.tagline ?? 'Building elegant digital solutions from Davao City';
-    const firstName = (displayName ?? 'Lemuel').split(' ')[0];
-    const firstNameUpper = firstName.toUpperCase();
-    const firstNameLetters = firstNameUpper.split('');
-    const lastName = (displayName ?? 'Abellana').trim().split(/\s+/).slice(-1)[0];
+// Editorial-poster hero. lg+: two columns — copy (with the giant name) on the
+// left, a trading-card-style PlayerCard on the right. Below lg the card stacks
+// under the copy at a smaller size.
+const LINE_MASK = 'block pb-[0.06em] [clip-path:inset(-0.3em_-0.15em_0_-0.15em)]';
+// A slightly heavier, size-aware stroke so the hollow surname stays legible.
+const OUTLINE_STROKE = { WebkitTextStrokeWidth: 'clamp(1.5px, 0.016em, 2.5px)' };
 
-    const containerRef = useRef(null);
-    const heroItemsRef = useRef([]);
-    const [activeLetterIndex, setActiveLetterIndex] = useState(-1);
-    const [surnameVariantIndex, setSurnameVariantIndex] = useState(0);
-    const surnameRef = useRef(null);
-    const namePlaneRef = useRef(null);
-    const nameFontIntervalRef = useRef(null);
-    const wavePathMainRef = useRef(null);
-    const waveTimelineRef = useRef(null);
-    const [isMegaphoneActive, setIsMegaphoneActive] = useState(false);
-    const [currentVerseIndex, setCurrentVerseIndex] = useState(-1);
-    const isMobileViewRef = useRef(false);
+export default function HeroSection() {
+    const rootRef = useRef(null);
+    const magnetRef = useRef(null);
 
-    const bibleVerses = [
-        '"Commit to the Lord whatever you do, and he will establish your plans." - Proverbs 16:3',
-        '"When the time is right, I, the LORD, will make it happen." - Isaiah 60:22',
-        '"I can do all things through Christ who strengthens me" - Philippians 4:13',
-    ];
+    // Intro: surname chars rise once the loader has finished; the first name signs itself on a loop.
+    useLayoutEffect(() => {
+        if (prefersReducedMotion()) return;
+        let split;
+        let fallback;
+        // The signature is revealed between two slanted edges that move left to right like a pen:
+        // `write` uncovers the ink, then `erase` follows it off. The slant matches the italic script.
+        const sigEl = rootRef.current?.querySelector('[data-sig]');
+        const SLANT = 7; // % of width the edge leans
+        const pen = { erase: -20, write: -20 };
+        const renderPen = () => {
+            if (!sigEl) return;
+            const { erase: e, write: w } = pen;
+            sigEl.style.clipPath = `polygon(${e + SLANT}% -30%, ${w + SLANT}% -30%, ${w - SLANT}% 130%, ${e - SLANT}% 130%)`;
+        };
+        const ctx = gsap.context(() => {
+            split = SplitText.create('[data-hero-line]', { type: 'chars', aria: 'none' });
+            gsap.set(split.chars, { yPercent: 125 });
+            // Signature starts unwritten (see the pen loop below).
+            renderPen();
+            gsap.set('[data-sig-flourish]', { drawSVG: '0%' });
+            gsap.set('[data-hero-fade]', { autoAlpha: 0, y: 24 });
+            gsap.set('[data-hero-card]', { autoAlpha: 0, y: 80, rotationY: -14, rotationZ: 2, transformPerspective: 1100 });
+        }, rootRef);
 
-    const letterIcons = ['<>', '{}', '::', '[]', '/*', '*/'];
+        let played = false;
+        let alive = true;
+        const start = () => {
+            if (played || !alive) return;
+            played = true;
+            ctx.add(() => {
+                gsap.timeline({ defaults: { ease: 'power4.out' } })
+                    .to(split.chars, { yPercent: 0, duration: 1.1, stagger: 0.035 }, 0.5)
+                    .to('[data-hero-fade]', { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.08 }, 1.2)
+                    // Card rises and turns in once, alongside the copy.
+                    .to('[data-hero-card]', { autoAlpha: 1, y: 0, rotationY: 0, rotationZ: 0, duration: 1.2, ease: 'power3.out', clearProps: 'transform' }, 0.3);
 
-    const surnameVariants = [
-        { text: lastName, font: '"Segoe Script", "Lucida Handwriting", cursive' },
-        { text: '阿贝拉纳', font: '"Microsoft YaHei", "Noto Sans SC", sans-serif' },
-        { text: 'アベラナ', font: '"Yu Gothic", "Noto Sans JP", sans-serif' },
-        { text: 'أبيلانا', font: '"Noto Naskh Arabic", "Segoe UI", serif' },
-        { text: '아벨라나', font: '"Malgun Gothic", "Noto Sans KR", sans-serif' },
-    ];
+                // Signature loop: written left to right like a pen, flourish underneath, held for 3s,
+                // then wiped away left to right the same way, and signed again.
+                const sig = gsap
+                    .timeline({ repeat: -1, repeatDelay: 0.4 })
+                    .set(pen, { write: -20, erase: -20, onComplete: renderPen }, 0)
+                    .to(pen, { write: 120, duration: 1.9, ease: 'power1.inOut', onUpdate: renderPen }, 0)
+                    .fromTo('[data-sig-flourish]', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.6, ease: 'power2.inOut' }, 1.6)
+                    .to(pen, { erase: 120, duration: 1.2, ease: 'power1.in', onUpdate: renderPen }, '+=3')
+                    .to('[data-sig-flourish]', { drawSVG: '100% 100%', duration: 0.5, ease: 'power1.in' }, '<0.5');
 
-    const waveTech =
-        'Programming Languages — JavaScript — PHP — HTML — CSS — TypeScript — Python — Frameworks — Laravel — Svelte — React — Inertia — PHP — MySQL — Flutter — Livewire — Laravel — REST API — GitHub — Docker — NPM — ';
-    const waveTrack = `${waveTech}${waveTech}${waveTech}`;
-
-    const onNameMove = (event) => {
-        const namePlane = namePlaneRef.current;
-        if (!namePlane || isMobileViewRef.current) return;
-
-        const rect = namePlane.getBoundingClientRect();
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
-        const rotateY = ((x / rect.width) - 0.5) * 22;
-        const rotateX = ((y / rect.height) - 0.5) * -18;
-
-        gsap.to(namePlane, {
-            rotateX,
-            rotateY,
-            transformPerspective: 1200,
-            transformOrigin: 'center',
-            duration: 0.18,
-            ease: 'power2.out',
-        });
-    };
-
-    const onNameLeave = () => {
-        const namePlane = namePlaneRef.current;
-        if (!namePlane) return;
-
-        gsap.to(namePlane, {
-            rotateX: 0,
-            rotateY: 0,
-            duration: 0.45,
-            ease: 'power3.out',
-        });
-    };
-
-    useEffect(() => {
-        const container = containerRef.current;
-        if (!container) return;
-
-        const isMobileView = window.matchMedia('(max-width: 767px)').matches;
-        isMobileViewRef.current = isMobileView;
-
-        gsap.fromTo(
-            heroItemsRef.current,
-            { y: 60, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.9, stagger: 0.15, ease: 'power3.out' }
-        );
-
-        const surname = surnameRef.current;
-        if (surname) {
-            const surnameCycleMs = isMobileView ? 4200 : 2300;
-            const fadeOutDuration = isMobileView ? 0.14 : 0.2;
-            const fadeInDuration = isMobileView ? 0.2 : 0.32;
-
-            nameFontIntervalRef.current = setInterval(() => {
-                gsap.to(surname, {
-                    opacity: 0.25,
-                    y: isMobileView ? 4 : 10,
-                    duration: fadeOutDuration,
-                    ease: 'power2.in',
-                    onComplete: () => {
-                        setSurnameVariantIndex((prev) => (prev + 1) % surnameVariants.length);
-                        gsap.fromTo(
-                            surname,
-                            { opacity: 0.25, y: isMobileView ? -4 : -10 },
-                            { opacity: 1, y: 0, duration: fadeInDuration, ease: 'power2.out' }
-                        );
-                    },
+                // Don't keep signing while the hero is off screen.
+                ScrollTrigger.create({
+                    trigger: rootRef.current,
+                    start: 'top bottom',
+                    end: 'bottom top',
+                    onToggle: (self) => (self.isActive ? sig.resume() : sig.pause()),
                 });
-            }, surnameCycleMs);
-        }
+            });
+        };
+        // Wait for webfonts so the signature is measured at its real size before it is drawn.
+        const play = () => (document.fonts ? document.fonts.ready.then(start) : start());
 
-        const wavePathMain = wavePathMainRef.current;
-        if (wavePathMain) {
-            const prefersReducedMotion =
-                typeof window !== 'undefined' &&
-                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-            // The <text> is the parent of the <textPath>; the referenced path holds the geometry.
-            const textEl = wavePathMain.parentNode; // <text> (SVGTextContentElement)
-            const pathEl = document.getElementById('sea-wave-1');
-
-            // Distance (in % of path length) equal to ONE of the three repeated copies.
-            let oneCopyPct = 33; // sensible fallback
-            try {
-                const textLen = textEl.getComputedTextLength();
-                const pathLen = pathEl.getTotalLength();
-                if (textLen > 0 && pathLen > 0) {
-                    oneCopyPct = (textLen / 3) / pathLen * 100;
-                }
-            } catch (e) {
-                // keep fallback
-            }
-
-            const startPct = -68;
-            gsap.set(wavePathMain, { attr: { startOffset: startPct + '%' } });
-
-            if (!prefersReducedMotion) {
-                // Continuous, seamless scroll: shifting by exactly one copy realigns the
-                // periodic text, so ease:'none' + repeat:-1 loops with no visible jump.
-                waveTimelineRef.current = gsap.to(wavePathMain, {
-                    attr: { startOffset: (startPct - oneCopyPct) + '%' },
-                    duration: 14,
-                    ease: 'none',
-                    repeat: -1,
-                });
-            }
+        const introSeen = window.__introDone || document.documentElement.hasAttribute('data-intro-seen');
+        if (introSeen) play();
+        else {
+            window.addEventListener('intro-done', play, { once: true });
+            fallback = setTimeout(play, 4000); // never leave the hero hidden
         }
 
         return () => {
-            if (nameFontIntervalRef.current) clearInterval(nameFontIntervalRef.current);
-            if (waveTimelineRef.current) waveTimelineRef.current.kill();
-            if (container) {
-                gsap.killTweensOf(container.querySelectorAll('*'));
-            }
+            alive = false;
+            window.removeEventListener('intro-done', play);
+            clearTimeout(fallback);
+            ctx.revert();
+            split?.revert();
+            if (sigEl) sigEl.style.clipPath = '';
+        };
+    }, []);
+
+    // Magnetic primary CTA (desktop pointers only).
+    useLayoutEffect(() => {
+        const el = magnetRef.current;
+        if (!el || prefersReducedMotion() || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+        const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3.out' });
+        const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3.out' });
+        const onMove = (e) => {
+            const r = el.getBoundingClientRect();
+            xTo((e.clientX - (r.left + r.width / 2)) * 0.35);
+            yTo((e.clientY - (r.top + r.height / 2)) * 0.35);
+        };
+        const onLeave = () => {
+            xTo(0);
+            yTo(0);
+        };
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerleave', onLeave);
+        return () => {
+            el.removeEventListener('pointermove', onMove);
+            el.removeEventListener('pointerleave', onLeave);
+            gsap.set(el, { clearProps: 'transform' });
         };
     }, []);
 
     return (
-        <>
-            <section id="home" className="relative flex min-h-screen items-center overflow-hidden pt-20 pb-12 md:pt-24 md:pb-16" ref={containerRef}>
-                <div className="hero-grid pointer-events-none absolute inset-0"></div>
-                <div className="pointer-events-none absolute right-[12%] top-[20%] h-72 w-72 rounded-full bg-[var(--color-primary)]/20 blur-3xl"></div>
+        <section id="home" ref={rootRef} aria-label="Introduction" className="relative flex min-h-[100svh] flex-col pt-28 pb-8 md:pt-32 lg:pb-10">
+            <div className="container-x flex flex-1 flex-col justify-end">
+                <div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_clamp(17rem,24vw,21rem)] lg:items-end lg:gap-14 xl:gap-20">
+                    <div className="min-w-0">
+                        <p data-hero-fade className="flex items-center gap-3 font-mono text-[0.7rem] uppercase tracking-[0.22em] text-muted sm:text-xs">
+                            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                                <span className="absolute -inset-1 rounded-full bg-emerald-500/25" />
+                                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                            </span>
+                            {availability}
+                        </p>
 
-                <div className="relative mx-auto flex w-full max-w-6xl items-center justify-center px-6">
-                    <div className="w-full text-center">
-                        <div
-                            className="relative mb-3"
-                            ref={(n) => { heroItemsRef.current[0] = n; }}
-                            onMouseMove={onNameMove}
-                            onMouseLeave={onNameLeave}
-                            role="presentation"
+                        <h1
+                            aria-label="Lemuel Abellana"
+                            className="mt-6 font-display text-[clamp(4rem,19vw,10rem)] uppercase leading-[0.9] tracking-tight text-text lg:text-[clamp(6rem,10.5vw,10rem)]"
                         >
-                            <div className="wave-layer pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[68vh] w-screen md:w-[140vw] -translate-x-1/2 -translate-y-1/2 overflow-hidden" aria-hidden="true">
-                                <svg className="wave-svg" viewBox="0 0 1200 520" preserveAspectRatio="none">
-                                    <defs>
-                                        <path id="sea-wave-1" d="M-120 270 C 80 90, 240 450, 470 270 C 710 70, 900 470, 1130 270 C 1290 150, 1400 380, 1560 270" />
-                                    </defs>
-
-                                    <text className="sea-wave-text sea-wave-text-primary sea-wave-main">
-                                        <textPath href="#sea-wave-1" startOffset="-88%" ref={wavePathMainRef}>{waveTrack}</textPath>
-                                    </text>
-                                </svg>
-                            </div>
-
-                            <div
-                                className="megaphone-wrap"
-                                ref={(n) => { heroItemsRef.current[2] = n; }}
-                                role="group"
-                                aria-label="Bible verse message"
-                                onMouseEnter={() => {
-                                    setIsMegaphoneActive(true);
-                                    setCurrentVerseIndex((prev) => (prev + 1) % bibleVerses.length);
-                                }}
-                                onMouseLeave={() => setIsMegaphoneActive(false)}
-                            >
-                                <button
-                                    className="megaphone-trigger"
-                                    type="button"
-                                    aria-label="Show shout"
-                                >
-                                    <span className="megaphone-emoji" aria-hidden="true">📣</span>
-                                </button>
-                                <span className={`megaphone-message ${isMegaphoneActive ? 'is-visible' : ''}`}>{bibleVerses[currentVerseIndex] ?? bibleVerses[0]}</span>
-                            </div>
-
-                            <h1 className="name-tilt font-display leading-[0.92] text-[clamp(3.7rem,11vw,9rem)]" ref={namePlaneRef}>
-                                <span className="name-primary block" aria-label={firstNameUpper}>
-                                    {firstNameLetters.map((letter, idx) => (
-                                        <span
-                                            key={idx}
-                                            className={`name-letter ${activeLetterIndex === idx ? 'is-active' : ''}`}
-                                            onMouseEnter={() => setActiveLetterIndex(idx)}
-                                            onMouseLeave={() => setActiveLetterIndex(-1)}
-                                            role="button"
-                                            tabIndex={0}
-                                            data-icon={letterIcons[idx % letterIcons.length]}
-                                        >
-                                            {letter}
-                                        </span>
-                                    ))}
+                            {/* Masks for the char rise: clip only the bottom edge (negative top/sides)
+                                so tall glyphs and the outline stroke are never cut off. */}
+                            <span className="block normal-case" aria-hidden="true">
+                                <Signature text="Lemuel" className="-mb-[0.12em] -ml-[0.05em] block h-[1.6em] w-auto max-w-full text-text" />
+                            </span>
+                            <span className={`${LINE_MASK} -mt-[0.08em]`} aria-hidden="true">
+                                <span data-hero-line className="text-outline block" style={OUTLINE_STROKE}>
+                                    Abellana
                                 </span>
-                                <span className="block text-[clamp(3.8rem,11.2vw,9.2rem)] text-white/75" ref={surnameRef} style={{ fontFamily: surnameVariants[surnameVariantIndex].font }}>
-                                    {surnameVariants[surnameVariantIndex].text}
-                                </span>
-                            </h1>
+                            </span>
+                        </h1>
+
+                        <p data-hero-fade className="mt-7 max-w-xl text-lg leading-relaxed text-text md:text-xl">
+                            {valueProp}
+                        </p>
+
+                        <div data-hero-fade className="mt-8 flex flex-wrap items-center gap-3">
+                            <span ref={magnetRef} className="inline-block">
+                                <Button href="#contact" size="lg">
+                                    Start a project <ArrowUpRight aria-hidden="true" />
+                                </Button>
+                            </span>
+                            <Button href="#projects" variant="outline" size="lg">
+                                See my work <ArrowDownRight aria-hidden="true" />
+                            </Button>
                         </div>
 
-                        <p className="mx-auto mt-6 max-w-2xl text-lg text-[var(--color-muted)]" ref={(n) => { heroItemsRef.current[1] = n; }}>{profileTagline}</p>
+                        <dl data-hero-fade className="mt-10 grid gap-x-8 gap-y-4 sm:grid-cols-3">
+                            {heroInfo.map((item) => (
+                                <div key={item.label} className="border-l border-line pl-4">
+                                    <dt className="font-mono text-[0.68rem] uppercase tracking-[0.22em] text-gold-text">{item.label}</dt>
+                                    <dd className="mt-1 text-sm text-text">{item.value}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </div>
+
+                    <div data-hero-card className="mx-auto w-full max-w-[17.5rem] sm:max-w-[19rem] lg:mx-0 lg:max-w-none">
+                        <PlayerCard />
                     </div>
                 </div>
-            </section>
 
-            <style jsx>{`
-                .name-tilt {
-                    transform-style: preserve-3d;
-                    will-change: transform;
-                }
-
-                .name-primary {
-                    font-family: var(--font-sans);
-                    font-weight: 800;
-                    letter-spacing: 0.06em;
-                }
-
-                .name-letter {
-                    position: relative;
-                    display: inline-block;
-                    transition: color 0.2s ease, transform 0.2s ease, text-shadow 0.2s ease;
-                    padding: 0 0.02em;
-                }
-
-                .name-letter::after {
-                    content: attr(data-icon);
-                    position: absolute;
-                    left: 50%;
-                    top: -0.82em;
-                    transform: translateX(-50%) scale(0.7);
-                    opacity: 0;
-                    font-family: var(--font-mono);
-                    font-size: 0.2em;
-                    color: var(--color-warm);
-                    transition: opacity 0.2s ease, transform 0.2s ease;
-                    pointer-events: none;
-                }
-
-                .name-letter.is-active {
-                    color: var(--color-warm);
-                    transform: translateY(-0.03em) scale(1.06);
-                    text-shadow: 0 0 12px color-mix(in srgb, var(--color-warm) 48%, transparent);
-                }
-
-                .name-letter.is-active::after {
-                    opacity: 1;
-                    transform: translateX(-50%) translateY(-0.08em) scale(1);
-                }
-
-                .wave-layer {
-                    opacity: 0.28;
-                }
-
-                .wave-svg {
-                    width: 100%;
-                    height: 100%;
-                    min-height: 460px;
-                }
-
-                .sea-wave-text {
-                    font-family: var(--font-mono);
-                    font-size: 23px;
-                    letter-spacing: 0.02em;
-                    fill: color-mix(in srgb, var(--color-muted) 54%, transparent);
-                }
-
-                .sea-wave-text-primary {
-                    fill: color-mix(in srgb, var(--color-muted) 52%, transparent);
-                }
-
-                .sea-wave-main {
-                    opacity: 0.95;
-                    will-change: transform;
-                }
-
-                @media (prefers-reduced-motion: reduce) {
-                    .sea-wave-main {
-                        will-change: auto;
-                    }
-                }
-
-                .megaphone-wrap {
-                    position: absolute;
-                    top: -5rem;
-                    left: 50%;
-                    transform: translateX(calc(-50% - clamp(1.1rem, 2.2vw, 2rem)));
-                    margin: 0;
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: flex-start;
-                    gap: 0.55rem;
-                    z-index: 5;
-                }
-
-                .megaphone-trigger {
-                    display: inline-flex;
-                    height: auto;
-                    width: auto;
-                    align-items: center;
-                    justify-content: center;
-                    padding: 0;
-                    border: none;
-                    background: transparent;
-                    box-shadow: none;
-                    transition: transform 0.2s ease;
-                    cursor: pointer;
-                }
-
-                .megaphone-trigger:hover {
-                    transform: scale(1.08);
-                }
-
-                .megaphone-trigger:hover .megaphone-emoji {
-                    animation: megaphone-shake 0.55s ease-in-out infinite;
-                }
-
-                .megaphone-emoji {
-                    font-size: 1.85rem;
-                    line-height: 1;
-                    transform-origin: 70% 30%;
-                }
-
-                .megaphone-message {
-                    position: relative;
-                    display: block;
-                    width: min(60vw, 26rem);
-                    opacity: 0;
-                    transform: translateX(-0.2rem);
-                    overflow: visible;
-                    white-space: normal;
-                    color: var(--color-warm);
-                    font-family: var(--font-mono);
-                    font-size: 0.82rem;
-                    line-height: 1.45;
-                    text-align: left;
-                    font-weight: 700;
-                    letter-spacing: 0.02em;
-                    visibility: hidden;
-                    transition: opacity 0.25s ease, transform 0.25s ease;
-                    pointer-events: none;
-                    z-index: 4;
-                }
-
-                .megaphone-message.is-visible {
-                    opacity: 1;
-                    visibility: visible;
-                    transform: translateX(0);
-                    animation: shout-pop 0.45s ease;
-                }
-
-                @keyframes megaphone-shake {
-                    0% {
-                        transform: rotate(0deg);
-                    }
-
-                    25% {
-                        transform: rotate(-8deg);
-                    }
-
-                    50% {
-                        transform: rotate(7deg);
-                    }
-
-                    75% {
-                        transform: rotate(-6deg);
-                    }
-
-                    100% {
-                        transform: rotate(0deg);
-                    }
-                }
-
-                @keyframes shout-pop {
-                    0% {
-                        letter-spacing: 0.02em;
-                        transform: translateX(-0.2rem) scale(0.92);
-                    }
-
-                    70% {
-                        letter-spacing: 0.04em;
-                        transform: translateX(0.03rem) scale(1.05);
-                    }
-
-                    100% {
-                        letter-spacing: 0.02em;
-                        transform: translateX(0) scale(1);
-                    }
-                }
-
-                @media (max-width: 767px) {
-                    #home {
-                        overflow: visible;
-                    }
-
-                    .wave-layer {
-                        height: 86vh;
-                        width: 160vw;
-                        overflow: visible;
-                    }
-
-                    .wave-svg {
-                        min-height: 510px;
-                    }
-
-                    .sea-wave-text {
-                        font-size: 16px;
-                    }
-
-                    .megaphone-wrap {
-                        position: relative;
-                        top: auto;
-                        left: auto;
-                        transform: none;
-                        margin: 0 auto 1rem;
-                        display: flex;
-                        flex-direction: row;
-                        flex-wrap: nowrap;
-                        justify-content: center;
-                        align-items: center;
-                        gap: 0.5rem;
-                        width: min(90vw, 30rem);
-                        max-width: 100%;
-                    }
-
-                    .megaphone-trigger {
-                        flex: 0 0 auto;
-                    }
-
-                    .megaphone-emoji {
-                        font-size: 1.55rem;
-                    }
-
-                    .megaphone-message {
-                        flex: 1 1 auto;
-                        width: auto;
-                        max-width: 100%;
-                        min-width: 0;
-                        font-size: clamp(0.76rem, 2.65vw, 0.9rem);
-                        line-height: 1.4;
-                        text-align: left;
-                        white-space: normal;
-                        overflow-wrap: anywhere;
-                        word-break: break-word;
-                        opacity: 1;
-                        visibility: visible;
-                        transform: translateX(0);
-                        animation: none;
-                    }
-
-                    .name-tilt {
-                        padding-top: 2.4rem;
-                    }
-                }
-
-                @media (max-width: 420px) {
-                    .megaphone-wrap {
-                        gap: 0.3rem;
-                        width: min(92vw, 21rem);
-                    }
-
-                    .megaphone-message {
-                        font-size: 0.78rem;
-                        line-height: 1.3;
-                    }
-                }
-            `}</style>
-        </>
+                <ul
+                    data-hero-fade
+                    aria-label="Highlights"
+                    className="mt-12 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-5 font-mono text-[0.68rem] uppercase tracking-[0.18em] text-muted"
+                >
+                    {credibility.map((item, i) => (
+                        <li key={item} className="flex items-center gap-4">
+                            {i > 0 && (
+                                <span className="text-gold-text" aria-hidden="true">
+                                    ✦
+                                </span>
+                            )}
+                            {item}
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        </section>
     );
 }

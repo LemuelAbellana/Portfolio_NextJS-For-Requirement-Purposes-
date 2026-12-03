@@ -2,13 +2,13 @@
 // Inertia page from routes/web.php; here it is a single shared source of truth.
 export const profile = {
     name: 'Lemuel G. Abellana',
-    title: 'BSIT Student | Full-Stack Developer',
+    title: 'Full-Stack & Mobile Developer',
     tagline:
-        'I Am a Lifelong Learner Dedicated to Continuous Improvement, Embracing Humility and Accountability while Actively Seeking Opportunities to Expand My Knowledge, Refine My Skills, and Grow as an IT Student.',
+        'I lead development at UIC and a startup, building web systems, mobile apps and AI automations that are reliable, easy to use and delivered on time.',
     email: 'lemuelabellana84@gmail.com',
     phone: '09512575802',
     location: 'Molave Street, Barangay Santo Nino, Tugbok District, Davao City',
-    linkedin: 'https://www.linkedin.com/in/lemuel-g-abellana-7123a7369/',
+    linkedin: 'https://www.linkedin.com/in/lemzyy/',
     github: 'https://github.com/LemuelAbellana',
     twitter: 'https://x.com',
     instagram: 'https://www.instagram.com/sen_gomz/',
