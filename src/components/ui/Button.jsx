@@ -2,7 +2,10 @@ import Link from 'next/link';
 
 /**
  * Button / link with the site's three styles.
- *   variant: 'primary' (gold fill) | 'outline' (hairline, gold on hover) | 'ghost' (text link with arrow room)
+ *   variant: 'primary' (gold fill, THE action colour)
+ *            | 'purple' (Lakers purple fill, secondary emphasis)
+ *            | 'outline' (hairline; purple edge, gold text on hover)
+ *            | 'ghost' (gold text link, purple underline on hover)
  *   size:    'md' (44px) | 'lg' (52px)
  * Pass `href` to render a link (internal → next/link, external/hash/download → <a>), otherwise a <button>.
  */
@@ -11,8 +14,9 @@ const base =
 
 const variants = {
     primary: 'btn-glow bg-gold text-on-gold hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0',
-    outline: 'border border-line bg-surface/40 text-text hover:border-gold-text hover:text-gold-text',
-    ghost: 'text-gold-text underline-offset-4 hover:underline',
+    purple: 'glow-purple bg-purple text-on-purple hover:text-gold hover:-translate-y-0.5 active:translate-y-0',
+    outline: 'border border-line bg-surface/40 text-text hover:border-purple-bright hover:bg-surface hover:text-gold-text',
+    ghost: 'text-gold-text decoration-purple-bright decoration-2 underline-offset-[6px] hover:underline',
 };
 
 const sizes = {
@@ -21,7 +25,7 @@ const sizes = {
 };
 
 export default function Button({ href, variant = 'primary', size = 'md', className = '', children, external, ...rest }) {
-    const cls = `${base} ${variants[variant]} ${variant === 'ghost' ? 'min-h-11 px-0 text-sm' : sizes[size]} ${className}`;
+    const cls = `${base} ${variants[variant] ?? variants.primary} ${variant === 'ghost' ? 'min-h-11 px-0 text-sm' : sizes[size]} ${className}`;
 
     if (href) {
         const isPlainAnchor = external || href.startsWith('http') || href.startsWith('#') || href.startsWith('mailto:') || rest.download !== undefined;

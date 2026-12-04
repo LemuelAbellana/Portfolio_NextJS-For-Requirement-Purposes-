@@ -1,54 +1,112 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import SectionHeader from '@/components/ui/SectionHeader';
 import SeeMoreLink from '@/components/ui/SeeMoreLink';
-import Tag from '@/components/ui/Tag';
 import CaseStudyModal from '@/components/ui/CaseStudyModal';
-import { ProjectLinks, ProjectMedia } from '@/components/ui/ProjectCard';
+import { FollowChip, ProjectLinks, ProjectMedia, pad, useFollowChip } from '@/components/ui/ProjectCard';
 import { gsap, ScrollTrigger } from '@/lib/gsap';
 import { sound } from '@/lib/sound';
 import { projects } from '@/data/projects';
 
 const featured = projects.filter((p) => p.featured);
-const pad = (n) => String(n).padStart(2, '0');
 const GALLERY_QUERY = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)';
+const TITLE_LINES = [['Work', 'that'], ['ships']];
+// Running strip: the real stack and topics of the featured work (nothing invented).
+const STRIP = [...new Set(featured.flatMap((p) => p.tags))];
+// Clip-path wipe for the media frames; the radius matches rounded-2xl so the resting state is invisible.
+const clip = (t, r, b, l) => `inset(${t}% ${r}% ${b}% ${l}% round 1rem)`;
+
+/** Image trigger: clip-path frame → parallax layer (wider/taller than the frame) → image (hover zoom). */
+function Media({ project, onOpen, horizontal }) {
+    const { chipRef, handlers } = useFollowChip();
+    return (
+        <button
+            type="button"
+            data-frame
+            {...handlers}
+            onClick={() => onOpen(project)}
+            aria-haspopup="dialog"
+            aria-label={`Open case study: ${project.name}`}
+            className={`group/media relative block w-full cursor-pointer overflow-hidden rounded-2xl border border-line bg-elev focus-visible:outline-none! after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-2xl focus-visible:after:shadow-[inset_0_0_0_3px_var(--ring)] ${
+                horizontal ? 'h-[min(60vh,580px)]' : 'aspect-[16/10]'
+            }`}
+        >
+            <span data-parallax className={`absolute block ${horizontal ? '-inset-x-[8%] inset-y-0' : '-inset-y-[8%] inset-x-0'}`}>
+                <ProjectMedia
+                    project={project}
+                    alt=""
+                    initialsClassName="text-[clamp(5rem,12vw,10rem)]"
+                    className="transition-transform duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover/media:scale-100"
+                />
+            </span>
+            <FollowChip ref={chipRef} />
+        </button>
+    );
+}
 
 function Panel({ project, index, horizontal, onOpen }) {
+    const titleId = `project-title-${index}`;
     return (
-        <article data-panel className={`card flex flex-col overflow-hidden ${horizontal ? 'w-[min(70vw,900px)] shrink-0' : 'w-full'}`}>
-            <div className={`relative w-full overflow-hidden border-b border-line ${horizontal ? 'aspect-[16/9] max-h-[50vh]' : 'aspect-[16/10]'}`}>
-                <ProjectMedia project={project} data-gallery-img="" initialsClassName="text-[clamp(5rem,12vw,10rem)]" />
+        <article
+            data-panel
+            aria-labelledby={titleId}
+            className={
+                horizontal
+                    ? 'grid w-[min(84vw,1120px)] shrink-0 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-stretch gap-10 xl:gap-14'
+                    : 'grid gap-6 md:grid-cols-12 md:items-center md:gap-10'
+            }
+        >
+            <div className={horizontal ? 'min-w-0' : `min-w-0 md:col-span-7 ${index % 2 ? 'md:order-2' : ''}`}>
+                <Media project={project} onOpen={onOpen} horizontal={horizontal} />
             </div>
 
-            <div className={`flex flex-1 gap-5 p-6 md:p-8 ${horizontal ? 'flex-row items-end justify-between gap-10' : 'flex-col'}`}>
-                <div className="min-w-0">
-                    <div className="flex items-baseline gap-4">
-                        <span aria-hidden="true" className="text-outline font-display text-4xl leading-none md:text-5xl">
+            <div className={`flex min-w-0 flex-col ${horizontal ? '' : 'md:col-span-5'}`}>
+                <div className="flex items-end justify-between gap-4 border-b border-line pb-3">
+                    <span aria-hidden="true" className="block overflow-hidden pt-[0.08em]">
+                        <span data-index className="text-outline block font-display text-[clamp(3.5rem,7vw,6.5rem)] leading-[0.95]">
                             {pad(index + 1)}
                         </span>
-                        <span className="font-mono text-[0.7rem] uppercase tracking-[0.22em] text-gold-text">{project.role}</span>
-                    </div>
-                    <h3 className="mt-3 font-display text-[clamp(2rem,3.6vw,3.25rem)] uppercase leading-[0.92] tracking-tight text-text">{project.name}</h3>
-                    <p className="mt-3 line-clamp-2 max-w-xl text-muted">{project.description}</p>
-                    <ul className="mt-4 flex flex-wrap gap-2" aria-label="Technologies and topics">
-                        {project.tags.map((tag) => (
-                            <Tag key={tag} as="li">
-                                {tag}
-                            </Tag>
-                        ))}
-                    </ul>
+                    </span>
+                    <span aria-hidden="true" className="pb-2 font-mono text-xs tracking-[0.2em] text-muted">
+                        / {pad(featured.length)}
+                    </span>
                 </div>
 
-                <div className={`mt-auto flex shrink-0 gap-2 ${horizontal ? 'flex-col items-stretch' : 'flex-wrap'}`}>
+                <p data-reveal className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.7rem] uppercase tracking-[0.22em]">
+                    <span className="text-purple-text">{project.category}</span>
+                    <span aria-hidden="true" className="h-px w-5 bg-line" />
+                    <span className="text-gold-text">{project.role}</span>
+                </p>
+
+                <h3 id={titleId} className="mt-3 overflow-hidden pt-[0.06em] pb-[0.04em]">
+                    <span data-title className="block font-display text-[clamp(1.9rem,2.6vw,2.9rem)] uppercase leading-[0.95] tracking-tight text-text">
+                        {project.name}
+                    </span>
+                </h3>
+
+                <p data-reveal className="mt-3 line-clamp-3 max-w-xl text-muted">
+                    {project.description}
+                </p>
+
+                <ul data-reveal className="mt-4 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[0.68rem] uppercase tracking-[0.12em] text-muted" aria-label="Technologies and topics">
+                    {project.tags.map((tag, i) => (
+                        <li key={tag} className="flex items-center gap-3">
+                            {i > 0 && <span aria-hidden="true" className="h-1 w-1 rounded-full bg-purple-bright/60" />}
+                            {tag}
+                        </li>
+                    ))}
+                </ul>
+
+                <div data-reveal className={`flex flex-wrap gap-2 pt-6 ${horizontal ? 'mt-auto' : ''}`}>
                     <button
                         type="button"
                         onClick={() => onOpen(project)}
                         aria-haspopup="dialog"
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-gold px-5 text-sm font-semibold text-on-gold transition hover:brightness-110"
+                        className="group/cta inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-gold px-5 text-sm font-semibold text-on-gold transition hover:brightness-110"
                     >
-                        Case study <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                        Case study
+                        <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover/cta:rotate-45 motion-reduce:transition-none" aria-hidden="true" />
                         <span className="sr-only"> for {project.name}</span>
                     </button>
                     <ProjectLinks project={project} className="justify-center" />
@@ -60,10 +118,15 @@ function Panel({ project, index, horizontal, onOpen }) {
 
 export default function ProjectsSection() {
     const root = useRef(null);
+    const headRef = useRef(null);
+    const stripRef = useRef(null);
     const pinRef = useRef(null);
+    const stageRef = useRef(null);
     const trackRef = useRef(null);
     const counterRef = useRef(null);
+    const nameRef = useRef(null);
     const barRef = useRef(null);
+    const railST = useRef(null);
     const [horizontal, setHorizontal] = useState(false);
     const [caseProject, setCaseProject] = useState(null);
     const [caseOpen, setCaseOpen] = useState(false);
@@ -78,7 +141,7 @@ export default function ProjectsSection() {
         setCaseProject(featured[(caseIndex + dir + featured.length) % featured.length]);
     };
 
-    // Switch to the pinned horizontal gallery only on large screens without reduced motion.
+    // Switch to the pinned horizontal rail only on large screens without reduced motion.
     useEffect(() => {
         const mm = gsap.matchMedia();
         mm.add(GALLERY_QUERY, () => {
@@ -88,46 +151,149 @@ export default function ProjectsSection() {
         return () => mm.revert();
     }, []);
 
+    // All motion is scrubbed (reverses on scroll-back) and nothing moves on its own.
+    // The section enters on a clean page bg (the laptop bridge lands on it), so there is no
+    // frame/veil: the heading rises through word masks, and each project is "developed" in turn:
+    // a clip-path wipe opens the frame while the image drifts slower than it (parallax), then the
+    // index and title rise through their masks. Reduced motion matches neither branch: static.
     useEffect(() => {
-        if (!horizontal) return;
-        const track = trackRef.current;
-        const distance = () => Math.max(0, track.scrollWidth - document.documentElement.clientWidth);
+        const el = root.current;
+        const mm = gsap.matchMedia(el);
+        mm.add({ md: '(min-width: 768px)', reduce: '(prefers-reduced-motion: reduce)' }, ({ conditions: { md, reduce } }) => {
+            if (reduce) return;
+            const q = gsap.utils.selector(el);
+            const panels = q('[data-panel]');
 
-        let lastPanel = -1;
-        const ctx = gsap.context(() => {
-            const scroll = gsap.to(track, {
-                x: () => -distance(),
-                ease: 'none',
-                scrollTrigger: {
-                    trigger: pinRef.current,
-                    start: 'top top',
-                    end: () => `+=${distance()}`,
-                    pin: true,
-                    // Created after the other sections' triggers (needs the horizontal re-render),
-                    // so refresh it first or everything below miscalculates the pin spacing.
-                    refreshPriority: 1,
-                    scrub: 0.6,
-                    invalidateOnRefresh: true,
-                    onUpdate: (self) => {
-                        gsap.set(barRef.current, { scaleX: self.progress });
-                        const i = Math.min(featured.length - 1, Math.floor(self.progress * featured.length));
-                        if (counterRef.current) counterRef.current.textContent = pad(i + 1);
-                        // Soft swoosh each time a new project slides into place (not on every scroll tick).
-                        if (i !== lastPanel) {
-                            if (lastPanel !== -1) sound.slide(i > lastPanel ? 1 : -1);
-                            lastPanel = i;
-                        }
-                    },
+            // 1. Heading: letters rise through their word masks, the rule draws, the copy settles.
+            gsap.timeline({ defaults: { ease: 'power3.out' }, scrollTrigger: { trigger: headRef.current, start: 'top 88%', end: md ? 'top 30%' : 'top 45%', scrub: 0.8 } })
+                .fromTo(q('[data-head-meta]'), { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4 }, 0)
+                .fromTo(
+                    q('[data-char]'),
+                    { yPercent: 115, rotate: md ? 8 : 0, transformOrigin: '0% 100%' },
+                    { yPercent: 0, rotate: 0, duration: 0.6, stagger: 0.035 },
+                    0.05
+                )
+                .fromTo(q('[data-head-rule]'), { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: 'power2.inOut' }, 0.2)
+                .fromTo(q('[data-head-sub]'), { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, stagger: 0.1 }, 0.35);
+
+            // 2. Tag strip: slides with the scroll (no autoplay), opposite to the reading direction.
+            const strip = q('[data-strip]')[0];
+            gsap.fromTo(strip, { xPercent: -2 }, { xPercent: -22, ease: 'none', scrollTrigger: { trigger: stripRef.current, start: 'top bottom', end: 'bottom top', scrub: 0.5 } });
+
+            // 3. Scroll-velocity skew (strip + rail panels): leans into fast scrolls, settles to 0° at rest.
+            const skewTargets = horizontal ? [strip, ...panels] : [strip];
+            const setSkew = gsap.quickSetter(skewTargets, 'skewX', 'deg');
+            const clampSkew = gsap.utils.clamp(-3, 3);
+            const lean = { skew: 0 };
+            ScrollTrigger.create({
+                trigger: el,
+                start: 'top bottom',
+                end: 'bottom top',
+                onUpdate: (self) => {
+                    const s = clampSkew(self.getVelocity() / 600);
+                    if (Math.abs(s) <= Math.abs(lean.skew)) return;
+                    lean.skew = s;
+                    gsap.to(lean, { skew: 0, duration: 0.8, ease: 'power3', overwrite: true, onUpdate: () => setSkew(lean.skew) });
                 },
             });
 
-            // Each image settles from 1.1 to 1 as its panel slides in.
-            gsap.utils.toArray('[data-panel]', track).forEach((panel) => {
-                const img = panel.querySelector('[data-gallery-img]');
-                if (!img) return;
-                gsap.fromTo(img, { scale: 1.1 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: panel, containerAnimation: scroll, start: 'left right', end: 'left 35%', scrub: true } });
-            });
-        }, root);
+            const reveal = (panel, scrollTrigger, wipe) =>
+                gsap
+                    .timeline({ defaults: { ease: 'power3.out' }, scrollTrigger })
+                    .fromTo(panel.querySelector('[data-frame]'), { clipPath: wipe }, { clipPath: clip(0, 0, 0, 0), duration: 1, ease: 'power2.inOut' }, 0)
+                    .fromTo(panel.querySelector('[data-index]'), { yPercent: 105 }, { yPercent: 0, duration: 0.6 }, 0.25)
+                    .fromTo(panel.querySelector('[data-title]'), { yPercent: 105 }, { yPercent: 0, duration: 0.6 }, 0.35)
+                    .fromTo(panel.querySelectorAll('[data-reveal]'), { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, stagger: 0.08 }, 0.45);
+
+            if (horizontal) {
+                // 4a. Pinned horizontal rail (lg). One linear timeline drives the track and every
+                // panel's inner parallax, so it doubles as the containerAnimation for the reveals.
+                const track = trackRef.current;
+                const vw = () => document.documentElement.clientWidth;
+                const distance = () => Math.max(0, track.scrollWidth - vw());
+                let lastPanel = -1;
+
+                const rail = gsap.timeline({
+                    scrollTrigger: {
+                        trigger: pinRef.current,
+                        start: 'top top',
+                        end: () => `+=${distance()}`,
+                        pin: true,
+                        // Created after the other sections' triggers (needs the horizontal re-render),
+                        // so refresh it first or everything below miscalculates the pin spacing.
+                        refreshPriority: 1,
+                        scrub: 0.6,
+                        invalidateOnRefresh: true,
+                        onUpdate: (self) => {
+                            gsap.set(barRef.current, { scaleX: self.progress });
+                            const i = Math.min(featured.length - 1, Math.floor(self.progress * featured.length));
+                            if (i === lastPanel) return;
+                            if (counterRef.current) counterRef.current.textContent = pad(i + 1);
+                            if (nameRef.current) nameRef.current.textContent = featured[i].name;
+                            // Soft swoosh each time a new project slides into place (not on every scroll tick).
+                            if (lastPanel !== -1) sound.slide(i > lastPanel ? 1 : -1);
+                            lastPanel = i;
+                        },
+                    },
+                });
+                railST.current = rail.scrollTrigger;
+                rail.to(track, { x: () => -distance(), ease: 'none', duration: 1 }, 0);
+
+                panels.forEach((panel) => {
+                    // Parallax is linear in rail progress p: -6% as the panel enters on the right, +6% as it
+                    // leaves on the left (the image trails its frame). Values outside that window only occur
+                    // while the panel is offscreen. Re-measured on every refresh.
+                    const at = (p) => {
+                        const D = distance();
+                        if (D < 1) return 0;
+                        const p0 = (panel.offsetLeft - vw()) / D;
+                        const p1 = (panel.offsetLeft + panel.offsetWidth) / D;
+                        return -6 + (12 * (p - p0)) / (p1 - p0);
+                    };
+                    rail.fromTo(panel.querySelector('[data-parallax]'), { xPercent: () => at(0) }, { xPercent: () => at(1), ease: 'none', duration: 1 }, 0);
+                });
+
+                // Panels already on screen when the rail pins are developed by the vertical approach,
+                // left → right; the rest as they slide in from the right.
+                let k = 0;
+                panels.forEach((panel) => {
+                    let scrollTrigger;
+                    if (panel.offsetLeft < vw()) {
+                        scrollTrigger = { trigger: pinRef.current, start: `top ${85 - k * 12}%`, end: `top ${Math.max(0, 20 - k * 12)}%`, scrub: 0.8 };
+                        k += 1;
+                    } else {
+                        scrollTrigger = { trigger: panel, containerAnimation: rail, start: 'left 90%', end: 'left 35%', scrub: 0.8 };
+                    }
+                    reveal(panel, scrollTrigger, clip(0, 100, 0, 0));
+                });
+            } else {
+                // 4b. Stacked editorial rows (phone, tablet, reduced-motion desktop never gets here).
+                panels.forEach((panel) => {
+                    reveal(panel, { trigger: panel, start: 'top 88%', end: md ? 'top 40%' : 'top 60%', scrub: 0.8 }, clip(100, 0, 0, 0));
+                    gsap.fromTo(
+                        panel.querySelector('[data-parallax]'),
+                        { yPercent: -6 },
+                        { yPercent: 6, ease: 'none', scrollTrigger: { trigger: panel.querySelector('[data-frame]'), start: 'top bottom', end: 'bottom top', scrub: true } }
+                    );
+                });
+            }
+
+            // 5. Exit (md+): once the work has scrolled mostly past, it dims back into the page.
+            // Opacity only, so no trigger measurement is ever affected.
+            if (md) {
+                gsap.fromTo(
+                    stageRef.current,
+                    { opacity: 1 },
+                    { opacity: 0.25, ease: 'power1.in', scrollTrigger: { trigger: el, start: 'bottom 45%', end: 'bottom top', scrub: 0.8 } }
+                );
+            }
+
+            return () => {
+                gsap.killTweensOf(lean);
+                gsap.set(skewTargets, { clearProps: 'transform' });
+                railST.current = null;
+            };
+        });
 
         const refresh = () => ScrollTrigger.refresh();
         ScrollTrigger.sort();
@@ -136,51 +302,130 @@ export default function ProjectsSection() {
 
         return () => {
             window.removeEventListener('load', refresh);
-            ctx.revert();
+            mm.revert();
         };
     }, [horizontal]);
 
+    // Keyboard on the rail: focus can't scroll the clipped track itself, so bring the focused
+    // project into view by scrolling the page to the matching point of the pinned scroll.
+    const onRailFocus = (e) => {
+        const st = railST.current;
+        const pin = pinRef.current;
+        if (!st || !pin) return;
+        pin.scrollLeft = 0;
+        requestAnimationFrame(() => (pin.scrollLeft = 0)); // in case the browser's focus scroll lands after the event
+        const panel = e.target.closest('[data-panel]');
+        // Keyboard only (a mouse click must never move the page), and only if the project isn't fully visible.
+        if (!panel || !e.target.matches(':focus-visible')) return;
+        const vw = document.documentElement.clientWidth;
+        const r = panel.getBoundingClientRect();
+        if (r.left >= 0 && r.right <= vw) return;
+        const D = Math.max(1, trackRef.current.scrollWidth - vw);
+        const x = gsap.utils.clamp(0, D, panel.offsetLeft - (vw - panel.offsetWidth) / 2);
+        const y = st.start + (x / D) * (st.end - st.start);
+        if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
+    };
+
     return (
         <section ref={root} id="projects" className="section" aria-labelledby="projects-title">
-            <div className="container-x">
-                <SectionHeader
-                    id="projects-title"
-                    number="03"
-                    eyebrow="Selected Work"
-                    title="Work that ships"
-                    subtitle="Real systems in daily use: workflow platforms for university offices, healthcare booking, and AI-powered mobile apps."
-                />
-            </div>
-
-            <div ref={pinRef} className={horizontal ? 'relative flex h-screen flex-col justify-center gap-8 overflow-hidden' : ''}>
-                <div
-                    ref={trackRef}
-                    className={horizontal ? 'flex w-max items-stretch gap-8' : 'container-x grid gap-8 md:grid-cols-2'}
-                    style={horizontal ? { paddingInline: 'max(2rem, calc((100vw - 80rem) / 2 + 2rem))' } : undefined}
-                >
-                    {featured.map((project, i) => (
-                        <Panel key={project.name} project={project} index={i} horizontal={horizontal} onOpen={openCase} />
-                    ))}
-
+            <header ref={headRef} className="container-x">
+                <div data-head-meta className="flex items-center gap-4">
+                    <span aria-hidden="true" className="text-outline font-display text-5xl leading-none md:text-6xl">
+                        03
+                    </span>
+                    <span className="flex items-center gap-3 font-mono text-xs uppercase tracking-[0.28em] text-gold-text">
+                        <span aria-hidden="true" className="h-3.5 w-[3px] rounded-full bg-purple-bright" />
+                        Selected Work
+                    </span>
                 </div>
 
-                {horizontal && (
-                    <div aria-hidden="true" className="container-x flex items-center gap-6 font-mono text-xs tracking-[0.2em] text-muted">
-                        <span>
-                            <span ref={counterRef} className="text-gold-text">
-                                01
-                            </span>{' '}
-                            / {pad(featured.length)}
+                <h2
+                    id="projects-title"
+                    aria-label="Work that ships"
+                    className="mt-5 font-display text-[clamp(3.5rem,12vw,10.5rem)] uppercase leading-[0.86] tracking-tight text-text"
+                >
+                    {TITLE_LINES.map((line, l) => (
+                        <span key={l} aria-hidden="true" className={`block ${l ? 'text-gold-text' : ''}`}>
+                            {line.map((word, w) => (
+                                <Fragment key={word}>
+                                    <span className="inline-block overflow-hidden pt-[0.08em] pb-[0.02em] align-bottom">
+                                        {[...word].map((ch, i) => (
+                                            <span key={i} data-char className="inline-block">
+                                                {ch}
+                                            </span>
+                                        ))}
+                                    </span>
+                                    {w < line.length - 1 ? ' ' : null}
+                                </Fragment>
+                            ))}
                         </span>
-                        <span className="relative h-px flex-1 bg-line">
-                            <span ref={barRef} className="absolute inset-0 origin-left bg-gold" style={{ transform: 'scaleX(0)' }} />
-                        </span>
-                        <span>SCROLL</span>
-                    </div>
-                )}
+                    ))}
+                </h2>
+
+                <span data-head-rule aria-hidden="true" className="mt-8 block h-px w-full origin-left bg-linear-to-r from-gold via-purple-bright to-transparent" />
+
+                <div className="mt-6 gap-10 md:flex md:items-start md:justify-between">
+                    <p data-head-sub className="max-w-2xl text-base text-muted md:text-lg">
+                        Real systems in daily use: workflow platforms for university offices, healthcare booking, and AI-powered mobile apps.
+                    </p>
+                    <p data-head-sub className="mt-4 shrink-0 font-mono text-xs uppercase tracking-[0.22em] text-muted md:mt-1">
+                        <span className="text-gold-text">{pad(featured.length)}</span> featured · {projects.length} in the archive
+                    </p>
+                </div>
+            </header>
+
+            {/* Tag strip: decorative (every tag is also listed on its project). Moves only with scroll. */}
+            <div ref={stripRef} aria-hidden="true" className="mt-12 mb-14 overflow-hidden border-y border-line py-4 md:mt-16 md:mb-20 md:py-6">
+                <div data-strip className="flex w-max items-center gap-6 whitespace-nowrap font-display text-[clamp(1.5rem,3.4vw,3rem)] uppercase leading-none md:gap-10">
+                    {[0, 1, 2].map((r) =>
+                        STRIP.map((tag, i) => (
+                            <Fragment key={`${r}-${tag}`}>
+                                <span className={i % 2 ? 'text-outline' : 'text-text'}>{tag}</span>
+                                <span className="h-2 w-2 shrink-0 rounded-full bg-purple-bright md:h-2.5 md:w-2.5" />
+                            </Fragment>
+                        ))
+                    )}
+                </div>
             </div>
 
-            <div className="container-x mt-12">
+            <div ref={pinRef} onFocus={onRailFocus} className={horizontal ? 'relative flex h-screen flex-col justify-center overflow-hidden' : ''}>
+                {/* Stage: takes the exit fade; the pin target itself is never animated. */}
+                <div ref={stageRef} className={horizontal ? 'flex w-full flex-col gap-10' : 'container-x'}>
+                    <div
+                        ref={trackRef}
+                        className={horizontal ? 'flex w-max items-stretch gap-[6vw]' : 'flex flex-col gap-20 md:gap-28'}
+                        style={horizontal ? { paddingInline: 'max(2rem, calc((100vw - 80rem) / 2 + 2rem))' } : undefined}
+                    >
+                        {featured.map((project, i) => (
+                            <Panel key={project.name} project={project} index={i} horizontal={horizontal} onOpen={openCase} />
+                        ))}
+                    </div>
+
+                    {horizontal && (
+                        <div aria-hidden="true" className="container-x flex items-center gap-6 font-mono text-xs uppercase tracking-[0.2em] text-muted">
+                            <span className="shrink-0">
+                                <span ref={counterRef} className="text-gold-text">
+                                    01
+                                </span>{' '}
+                                / {pad(featured.length)}
+                            </span>
+                            <span className="relative h-0.5 flex-1 overflow-hidden rounded-full bg-line">
+                                <span ref={barRef} className="absolute inset-0 origin-left bg-linear-to-r from-gold to-purple-bright" style={{ transform: 'scaleX(0)' }} />
+                            </span>
+                            <span ref={nameRef} className="max-w-[40%] shrink-0 truncate text-text">
+                                {featured[0]?.name}
+                            </span>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* On the pinned rail the stage is vertically centred in a 100vh box, which leaves empty space
+                below it; pull the CTA up so it sits ~64px under the rail (panel = min(60vh, 580px)). */}
+            <div
+                className="container-x mt-16 md:mt-20"
+                style={horizontal ? { marginTop: 'min(calc(92px - 20vh), calc(382px - 50vh))' } : undefined}
+            >
                 <SeeMoreLink href="/projects" eyebrow={`${projects.length} projects in the archive`} label="See all projects" />
             </div>
 

@@ -1,26 +1,28 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import Button from '@/components/ui/Button';
-import Tag from '@/components/ui/Tag';
+import BackLink from '@/components/ui/BackLink';
 import { gsap, ScrollTrigger, prefersReducedMotion } from '@/lib/gsap';
 import { navLinks } from '@/data/site';
 import { experience } from '@/data/experience';
 
 const pad = (n) => String(n).padStart(2, '0');
+// Entries flagged `showOnLeadership: false` stay in the data but are left off this page.
+const roles = experience.filter((e) => e.showOnLeadership !== false);
 // Filter chips come from the `kind` values in the data ('Work', 'Leadership').
-const kinds = ['All', ...new Set(experience.map((e) => e.kind).filter(Boolean))];
-const countFor = (kind) => (kind === 'All' ? experience.length : experience.filter((e) => e.kind === kind).length);
+const kinds = ['All', ...new Set(roles.map((e) => e.kind).filter(Boolean))];
+const countFor = (kind) => (kind === 'All' ? roles.length : roles.filter((e) => e.kind === kind).length);
 const chipLabel = { All: 'All roles', Work: 'Engineering', Leadership: 'Leadership' };
 
 export default function LeadershipView({ profile }) {
     const [filter, setFilter] = useState('All');
     const listRef = useRef(null);
     const headRef = useRef(null);
-    const entries = filter === 'All' ? experience : experience.filter((e) => e.kind === filter);
+    const entries = filter === 'All' ? roles : roles.filter((e) => e.kind === filter);
 
     // Header settles in once on load.
     useEffect(() => {
@@ -56,20 +58,17 @@ export default function LeadershipView({ profile }) {
                 <div className="container-x">
                     <header ref={headRef} className="border-b border-line pb-12">
                         <div data-head>
-                            <Button href="/#experience" variant="ghost">
-                                <ArrowLeft aria-hidden="true" /> Back to home
-                            </Button>
+                            <BackLink href="/#experience" section="Leadership" />
                         </div>
-                        <p data-head className="mt-8 flex items-center gap-3 font-mono text-xs uppercase tracking-[0.28em] text-gold-text">
+                        <p data-head className="mt-8 font-mono text-xs uppercase tracking-[0.28em] text-gold-text">
                             Experience &amp; Leadership
-                            <span aria-hidden="true" className="trim-thin w-16" />
                         </p>
                         <div data-head className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-2">
                             <h1 className="font-display text-[clamp(3.25rem,10vw,8.5rem)] uppercase leading-[0.88] tracking-tight text-text">
                                 The full <span className="text-gold-text">timeline</span>
                             </h1>
                             <span aria-hidden="true" className="text-outline pb-[0.08em] font-display text-[clamp(3rem,8vw,7rem)] leading-[0.88]">
-                                {pad(experience.length)}
+                                {pad(roles.length)}
                             </span>
                         </div>
                         <p data-head className="mt-6 max-w-2xl text-muted md:text-lg">
@@ -89,13 +88,13 @@ export default function LeadershipView({ profile }) {
                                             aria-pressed={on}
                                             onClick={() => setFilter(kind)}
                                             className={`inline-flex min-h-11 items-center gap-2.5 rounded-full border px-5 text-sm font-semibold transition ${
-                                                on ? 'border-gold bg-gold text-on-gold' : 'border-line bg-surface text-text hover:border-gold hover:text-gold-text'
+                                                on ? 'border-gold bg-gold text-on-gold' : 'border-line bg-surface text-text hover:border-purple-bright hover:text-purple-text'
                                             }`}
                                         >
                                             {chipLabel[kind] ?? kind}
                                             <span
                                                 className={`grid min-w-6 place-items-center rounded-full px-1.5 py-0.5 font-mono text-[0.65rem] leading-none ${
-                                                    on ? 'bg-on-gold/15' : 'bg-elev text-muted'
+                                                    on ? 'bg-on-gold/15' : 'bg-purple/20 text-purple-text'
                                                 }`}
                                             >
                                                 {countFor(kind)}
@@ -105,7 +104,7 @@ export default function LeadershipView({ profile }) {
                                 })}
                             </div>
                             <p className="font-mono text-[0.7rem] uppercase tracking-[0.2em] text-muted" aria-live="polite">
-                                Showing <span className="text-text">{pad(entries.length)}</span> / {pad(experience.length)}
+                                Showing <span className="text-text">{pad(entries.length)}</span> / {pad(roles.length)}
                             </p>
                         </div>
                     )}
@@ -119,14 +118,20 @@ export default function LeadershipView({ profile }) {
                                 <li
                                     key={`${entry.role}-${entry.org}`}
                                     data-entry
-                                    className="grid gap-6 py-12 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-12"
+                                    className="group relative grid gap-6 py-12 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-12"
                                 >
+                                    {/* Purple node where each role meets the gold rail. */}
+                                    <span
+                                        aria-hidden="true"
+                                        className="absolute -left-6 top-[3.35rem] h-3.5 w-3.5 -translate-x-[calc(50%-1px)] rounded-full border-2 border-purple-bright bg-bg ring-4 ring-bg group-first:top-1.5 md:-left-10"
+                                    />
                                     <div className="flex items-start gap-4 md:flex-col md:gap-5">
-                                        <span aria-hidden="true" className="text-outline font-display text-6xl leading-none md:text-8xl">
+                                        <span aria-hidden="true" className="text-outline shrink-0 font-display text-5xl leading-none md:text-6xl">
                                             {String(i + 1).padStart(2, '0')}
                                         </span>
-                                        <div>
-                                            {entry.short && <p className="font-display text-3xl uppercase leading-none tracking-tight text-gold-text md:text-4xl">{entry.short}</p>}
+                                        <div className="min-w-0">
+                                            {/* Same size as the number so the pair reads as one label; long names wrap. */}
+                                            {entry.short && <p className="text-balance break-words font-display text-5xl uppercase leading-[0.95] tracking-tight text-gold-text md:text-6xl">{entry.short}</p>}
                                             {/* Logos are artwork made for white; keep a fixed light plate in both themes. */}
                                             {entry.logo && (
                                                 <img src={entry.logo} alt="" loading="lazy" className="mt-4 h-14 w-14 rounded-xl border border-line bg-[#fbfaf7] object-contain p-1.5 shadow-sm" />
@@ -136,8 +141,8 @@ export default function LeadershipView({ profile }) {
 
                                     <div>
                                         <div className="flex flex-wrap items-center gap-3">
-                                            <span className="font-mono text-xs uppercase tracking-[0.2em] text-gold-text">{entry.date}</span>
-                                            {entry.kind && <Tag tone={entry.kind === 'Work' ? 'gold' : 'default'}>{entry.kind}</Tag>}
+                                            <span className="font-mono text-xs uppercase tracking-[0.2em] text-purple-text">{entry.date}</span>
+                                            {entry.kind && <span className={`font-mono text-[0.7rem] uppercase tracking-[0.2em] ${entry.kind === 'Work' ? 'text-gold-text' : 'text-purple-text'}`}>· {entry.kind}</span>}
                                         </div>
                                         <h2 className="mt-3 font-display text-4xl uppercase leading-[0.95] tracking-tight text-text md:text-5xl">{entry.role}</h2>
                                         <p className="mt-2 font-medium text-muted">{entry.org}</p>
@@ -157,15 +162,20 @@ export default function LeadershipView({ profile }) {
                         </ol>
                     </div>
 
-                    <div className="card mt-20 flex flex-col items-start justify-between gap-6 overflow-hidden p-8 md:flex-row md:items-center md:p-10">
-                        <div aria-hidden="true" className="trim absolute inset-x-0 top-0" />
-                        <p className="font-display text-3xl uppercase leading-[0.95] tracking-tight text-text md:text-4xl">
-                            Need someone to lead <span className="text-gold-text">your build?</span>
-                        </p>
-                        <Button href="/#contact" size="lg">
-                            Start a project <ArrowRight aria-hidden="true" />
-                        </Button>
-                    </div>
+                    <section aria-labelledby="leadership-cta" className="mt-20 rounded-2xl border border-line bg-elev px-6 py-10 transition-colors duration-300 hover:border-text/20 sm:px-10 md:py-14">
+                        <div className="flex flex-col items-start gap-8 md:flex-row md:items-end md:justify-between md:gap-12">
+                            <div className="max-w-2xl">
+                                <p className="font-mono text-[0.7rem] uppercase tracking-[0.28em] text-muted">Next step</p>
+                                <h2 id="leadership-cta" className="mt-4 font-display text-[clamp(2.25rem,5vw,3.75rem)] uppercase leading-[0.95] tracking-tight text-text">
+                                    Need someone to lead <span className="text-gold-text">your build?</span>
+                                </h2>
+                                <p className="mt-4 max-w-md text-muted">Tell me what you&rsquo;re building — I usually reply within 1–2 days.</p>
+                            </div>
+                            <Button href="/#contact" size="lg" className="shrink-0">
+                                Start a project <ArrowRight aria-hidden="true" />
+                            </Button>
+                        </div>
+                    </section>
                 </div>
             </main>
 

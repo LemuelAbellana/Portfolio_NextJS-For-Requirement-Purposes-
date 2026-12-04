@@ -16,9 +16,9 @@ const stats = [
     { label: card.stats.base, value: card.baseValue },
 ];
 
-// Gold foil frame + pointer-following sheen. Built from theme vars so light mode works.
+// Gold foil frame (a purple glint in the lower corner) + pointer-following sheen. Built from theme vars so light mode works.
 const frameStyle = {
-    background: 'linear-gradient(140deg, var(--gold), color-mix(in srgb, var(--gold) 35%, var(--bg)) 45%, var(--gold) 70%, color-mix(in srgb, var(--gold) 55%, var(--bg)))',
+    background: 'linear-gradient(140deg, var(--gold), color-mix(in srgb, var(--gold) 35%, var(--bg)) 45%, var(--gold) 70%, var(--purple-bright))',
     boxShadow: '0 30px 60px -30px color-mix(in srgb, var(--gold) 45%, transparent)',
 };
 const sheenStyle = {
@@ -135,24 +135,27 @@ export default function PlayerCard({ className = '' }) {
                         </div>
                     </div>
 
-                    <div className="trim-thin" aria-hidden="true" />
+                    <div className="h-px bg-line" aria-hidden="true" />
 
                     {/* Role, position, stats */}
-                    <div className="p-4">
+                    <div className="px-4 pb-3.5 pt-4">
                         <p className="text-sm font-semibold text-text">{profile.title}</p>
                         <p className="mt-0.5 font-mono text-[0.62rem] uppercase tracking-[0.2em] text-gold-text">
                             <span className="sr-only">Position: </span>
                             {card.position}
                         </p>
-                        <dl className="mt-4 grid grid-cols-3 divide-x divide-line border-t border-line pt-3 text-center">
-                            {stats.map((s) => (
-                                <div key={s.label} className="flex flex-col-reverse gap-1 px-1">
-                                    <dt className="font-mono text-[0.55rem] uppercase tracking-[0.14em] text-muted">{s.label}</dt>
-                                    <dd className={`font-display uppercase leading-none text-text ${s.value.length > 3 ? 'text-base' : 'text-2xl'}`}>{s.value}</dd>
-                                </div>
-                            ))}
-                        </dl>
                     </div>
+
+                    {/* Stat band: jersey-style purple panel with gold numbers. The purple fill is the
+                        same in both themes, so raw gold (not gold-text) is the readable choice here. */}
+                    <dl className="grid grid-cols-3 divide-x divide-gold/30 border-t-2 border-gold bg-purple py-3 text-center">
+                        {stats.map((s) => (
+                            <div key={s.label} className="flex flex-col-reverse gap-1 px-1">
+                                <dt className="font-mono text-[0.55rem] uppercase tracking-[0.14em] text-on-purple/85">{s.label}</dt>
+                                <dd className={`font-display uppercase leading-none text-gold ${s.value.length > 3 ? 'text-base' : 'text-2xl'}`}>{s.value}</dd>
+                            </div>
+                        ))}
+                    </dl>
 
                     {/* Holographic sheen (hover only) */}
                     <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={sheenStyle} />

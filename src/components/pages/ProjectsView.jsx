@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, LayoutGrid, List, Search, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, LayoutGrid, List, Search, X } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import Button from '@/components/ui/Button';
+import BackLink from '@/components/ui/BackLink';
 import ProjectCard, { ProjectMedia, pad } from '@/components/ui/ProjectCard';
 import CaseStudyModal from '@/components/ui/CaseStudyModal';
 import { projects } from '@/data/projects';
@@ -94,7 +95,7 @@ function ProjectIndex({ items, onOpen }) {
 
     return (
         <div onPointerLeave={() => setActive(null)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setActive(null)}>
-            <div aria-hidden="true" className="hidden grid-cols-[4rem_minmax(0,1fr)_8rem_minmax(0,14rem)_2.75rem] gap-6 border-b border-line pb-3 font-mono text-[0.65rem] uppercase tracking-[0.24em] text-muted md:grid">
+            <div aria-hidden="true" className="hidden grid-cols-[4rem_minmax(0,1fr)_8rem_minmax(0,14rem)_2.75rem] gap-6 border-b border-line pb-3 pl-4 font-mono text-[0.65rem] uppercase tracking-[0.24em] text-muted md:grid">
                 <span>No.</span>
                 <span>Project</span>
                 <span>Category</span>
@@ -110,9 +111,14 @@ function ProjectIndex({ items, onOpen }) {
                             aria-haspopup="dialog"
                             onClick={() => onOpen(project)}
                             {...rowProps(project)}
-                            className="group grid w-full grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-x-4 py-5 text-left transition-colors hover:bg-elev/60 md:grid-cols-[4rem_minmax(0,1fr)_8rem_minmax(0,14rem)_2.75rem] md:gap-x-6 md:py-6"
+                            className="group relative grid w-full grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-x-4 py-5 pl-3 text-left transition-colors hover:bg-surface focus-visible:bg-surface md:grid-cols-[4rem_minmax(0,1fr)_8rem_minmax(0,14rem)_2.75rem] md:gap-x-6 md:py-6 md:pl-4"
                         >
-                            <span className="font-mono text-xs tracking-[0.2em] text-gold-text">{pad(numberOf.get(project.name) + 1)}</span>
+                            {/* Purple rule grows in from the left edge on hover / keyboard focus. */}
+                            <span
+                                aria-hidden="true"
+                                className="absolute inset-y-0 left-0 w-0.5 origin-center scale-y-0 bg-purple-bright transition-transform duration-300 group-hover:scale-y-100 group-focus-visible:scale-y-100 motion-reduce:transition-none"
+                            />
+                            <span className="font-mono text-xs tracking-[0.2em] text-gold-text transition-colors group-hover:text-purple-text group-focus-visible:text-purple-text">{pad(numberOf.get(project.name) + 1)}</span>
                             <span className="min-w-0">
                                 <span className="block font-display text-[clamp(1.5rem,3.4vw,2.75rem)] uppercase leading-[0.95] tracking-tight text-text transition-[color,transform] duration-300 group-hover:translate-x-2 group-hover:text-gold-text motion-reduce:group-hover:translate-x-0">
                                     {project.name}
@@ -121,7 +127,7 @@ function ProjectIndex({ items, onOpen }) {
                                     {project.category} · {project.role}
                                 </span>
                             </span>
-                            <span className="hidden font-mono text-xs uppercase tracking-[0.18em] text-muted md:block">{project.category}</span>
+                            <span className="hidden font-mono text-xs uppercase tracking-[0.18em] text-purple-text md:block">{project.category}</span>
                             <span className="hidden truncate text-sm text-muted md:block">{project.role}</span>
                             <span
                                 aria-hidden="true"
@@ -142,7 +148,7 @@ function ProjectIndex({ items, onOpen }) {
                     style={{ transform: 'translate3d(-100vw, 0, 0)' }}
                 >
                     <div
-                        className={`relative aspect-[4/3] overflow-hidden rounded-2xl border border-line bg-elev shadow-card transition-[opacity,scale] duration-300 ease-out ${
+                        className={`relative aspect-[4/3] overflow-hidden rounded-2xl border border-purple-bright/50 bg-elev shadow-card transition-[opacity,scale] duration-300 ease-out ${
                             active ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
                         }`}
                     >
@@ -228,16 +234,11 @@ export default function ProjectsView() {
             <main id="main-content" className="pt-24 md:pt-32">
                 {/* Header */}
                 <header className="container-x pb-10 md:pb-14">
-                    <Button href="/#projects" variant="ghost">
-                        <ArrowLeft aria-hidden="true" /> Back to home
-                    </Button>
+                    <BackLink href="/#projects" section="Projects" />
 
                     <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
                         <div>
-                            <p className="flex items-center gap-3 font-mono text-xs uppercase tracking-[0.28em] text-gold-text">
-                                Project index
-                                <span aria-hidden="true" className="trim-thin w-16" />
-                            </p>
+                            <p className="font-mono text-xs uppercase tracking-[0.28em] text-gold-text">Project index</p>
                             <h1 className="mt-5 flex items-start gap-3 font-display text-[clamp(3.5rem,13vw,10rem)] uppercase leading-[0.85] tracking-tight text-text">
                                 All work
                                 <sup aria-hidden="true" className="text-outline top-0 mt-[0.08em] text-[0.32em] leading-none">
@@ -253,7 +254,7 @@ export default function ProjectsView() {
                             {stats.map(([value, label]) => (
                                 <div key={label} className="flex flex-col-reverse gap-1 bg-bg px-3 py-4 sm:px-4">
                                     <dt className="font-mono text-[0.6rem] uppercase leading-snug tracking-[0.18em] text-muted sm:text-[0.65rem]">{label}</dt>
-                                    <dd className="font-display text-3xl leading-none text-text sm:text-4xl">{pad(value)}</dd>
+                                    <dd className="font-display text-3xl leading-none text-purple-text sm:text-4xl">{pad(value)}</dd>
                                 </div>
                             ))}
                         </dl>
@@ -281,11 +282,11 @@ export default function ProjectsView() {
                                         aria-pressed={on}
                                         onClick={() => chooseCategory(c)}
                                         className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-4 font-mono text-[0.7rem] uppercase tracking-[0.16em] transition ${
-                                            on ? 'border-gold bg-gold text-on-gold' : 'border-line text-muted hover:border-gold hover:text-gold-text'
+                                            on ? 'border-gold bg-gold text-on-gold' : 'border-line text-muted hover:border-purple-bright hover:text-text'
                                         }`}
                                     >
                                         {c}
-                                        <span className={on ? 'opacity-70' : 'text-gold-text'}>{pad(count)}</span>
+                                        <span className={on ? 'opacity-70' : 'text-purple-text'}>{pad(count)}</span>
                                     </button>
                                 );
                             })}
@@ -337,7 +338,7 @@ export default function ProjectsView() {
                 </div>
 
                 {/* Results */}
-                <section ref={resultsRef} aria-label="Projects" className="container-x scroll-mt-44 pb-24 pt-8 md:scroll-mt-32 md:pt-10">
+                <section ref={resultsRef} aria-label="Projects" className="container-x scroll-mt-44 pt-8 md:scroll-mt-32 md:pt-10">
                     <p className="mb-8 font-mono text-[0.7rem] uppercase tracking-[0.22em] text-muted" aria-live="polite">
                         Showing <span className="text-gold-text">{pad(filtered.length)}</span> of {pad(projects.length)}
                         {category !== 'All' && <> · {category}</>}
@@ -371,19 +372,22 @@ export default function ProjectsView() {
                 </section>
 
                 {/* Closing CTA */}
-                <section aria-labelledby="projects-cta" className="border-t border-line">
-                    <div className="container-x flex flex-col gap-8 py-16 md:flex-row md:items-end md:justify-between md:py-24">
-                        <div>
-                            <p className="font-mono text-xs uppercase tracking-[0.28em] text-gold-text">Next up</p>
-                            <h2 id="projects-cta" className="mt-4 font-display text-[clamp(2.5rem,7vw,5.5rem)] uppercase leading-[0.9] tracking-tight text-text">
-                                Have a project <span className="text-gold-text">in mind?</span>
-                            </h2>
+                <div className="container-x pb-24">
+                    <section aria-labelledby="projects-cta" className="mt-20 rounded-2xl border border-line bg-elev px-6 py-10 transition-colors duration-300 hover:border-text/20 sm:px-10 md:py-14">
+                        <div className="flex flex-col items-start gap-8 md:flex-row md:items-end md:justify-between md:gap-12">
+                            <div className="max-w-2xl">
+                                <p className="font-mono text-[0.7rem] uppercase tracking-[0.28em] text-muted">Next step</p>
+                                <h2 id="projects-cta" className="mt-4 font-display text-[clamp(2.25rem,5vw,3.75rem)] uppercase leading-[0.95] tracking-tight text-text">
+                                    Have a project <span className="text-gold-text">in mind?</span>
+                                </h2>
+                                <p className="mt-4 max-w-md text-muted">Tell me what you&rsquo;re building — I usually reply within 1–2 days.</p>
+                            </div>
+                            <Button href="/#contact" size="lg" className="shrink-0">
+                                Start a conversation <ArrowRight aria-hidden="true" />
+                            </Button>
                         </div>
-                        <Button href="/#contact" size="lg" className="self-start md:self-auto">
-                            Start a conversation <ArrowRight aria-hidden="true" />
-                        </Button>
-                    </div>
-                </section>
+                    </section>
+                </div>
             </main>
 
             <Footer links={navLinks} profile={profile} />

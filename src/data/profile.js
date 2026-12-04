@@ -4,7 +4,7 @@ export const profile = {
     name: 'Lemuel G. Abellana',
     title: 'Full-Stack & Mobile Developer',
     tagline:
-        'I lead development at UIC and a startup, building web systems, mobile apps and AI automations that are reliable, easy to use and delivered on time.',
+        'I lead development at the University of the Immaculate Conception and a startup, building web systems, mobile apps and AI automations that are reliable, easy to use and delivered on time.',
     email: 'lemuelabellana84@gmail.com',
     phone: '09512575802',
     location: 'Molave Street, Barangay Santo Nino, Tugbok District, Davao City',

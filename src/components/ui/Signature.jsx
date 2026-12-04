@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 // A first name set in a script face, drawn like a signature by HeroSection's intro timeline.
 // The SVG sizes itself to the real glyph box once the font has loaded, so it can be scaled
@@ -11,6 +11,7 @@ const PAD = 16;
 
 export default function Signature({ text, className = '' }) {
     const textRef = useRef(null);
+    const gradId = `sig-ink-${useId().replace(/[^\w-]/g, '')}`;
     // Rough guess until the font is ready and the real box can be measured.
     const [box, setBox] = useState({ x: 0, y: -170, w: 560, h: 240 });
 
@@ -49,7 +50,15 @@ export default function Signature({ text, className = '' }) {
             >
                 {text}
             </text>
-            <path data-sig-flourish d={flourish} fill="none" stroke="var(--gold-text)" strokeWidth="5" strokeLinecap="round" />
+            {/* Flourish ink runs gold → purple along the stroke (gold-text so it holds up on the light theme). */}
+            <defs>
+                <linearGradient id={gradId} gradientUnits="userSpaceOnUse" x1={x + w * 0.06} y1="0" x2={x + w * 1.06} y2="0">
+                    <stop offset="0" style={{ stopColor: 'var(--gold-text)' }} />
+                    <stop offset="0.45" style={{ stopColor: 'var(--gold-text)' }} />
+                    <stop offset="1" style={{ stopColor: 'var(--purple-bright)' }} />
+                </linearGradient>
+            </defs>
+            <path data-sig-flourish d={flourish} fill="none" stroke={`url(#${gradId})`} strokeWidth="5" strokeLinecap="round" />
         </svg>
     );
 }

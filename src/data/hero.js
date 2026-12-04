@@ -6,14 +6,17 @@ export const availability = 'Available for projects — Davao City, PH';
 // One-sentence value proposition for clients.
 export const valueProp = 'I build web systems, mobile apps and AI automations that take busy work off your team’s plate.';
 
-// "Label — value" pairs shown under the CTAs.
+// Facts row under the hero ("label — value"). `title` = optional full text shown on hover.
+// Also read by src/lib/chatKnowledge.js (by label), so keep the labels stable.
 export const heroInfo = [
     { label: 'Role', value: 'Full-Stack & Mobile Developer' },
-    { label: 'Currently', value: 'Lead Software Engineer @ UIC' },
+    { label: 'Currently', value: 'Lead Developer @ University of the Immaculate Conception' },
     { label: 'Works', value: 'On-site in Davao · Remote anywhere' },
+    // Honest: he builds RAG chatbots and LLM automations today (see services.js), aiming for an AI Engineer role.
+    { label: 'Aspiring', value: 'AI Engineer' },
 ];
 
-// Trading-card-style portrait on the right of the hero (PlayerCard).
+// Trading-card-style portrait (PlayerCard) and the chat sidebar avatar (ChatSidebar).
 // Stat values are computed from projects.js / achievements.js — only labels live here.
 export const playerCard = {
     photo: '/assets/images/gomz.jpg',
@@ -32,11 +35,12 @@ export const playerCard = {
     baseValue: 'Davao, PH',
 };
 
-// Static credibility strip at the bottom of the hero (separated by ✦).
-export const credibility = [
-    'Lead Developer @ MARIAN TBI',
+// Static credentials line at the bottom of the hero (separated by gold ✦).
+export const credentials = [
+    'Lead Developer @ University of the Immaculate Conception',
     'DOST-SEI Scholar',
     'NASA Space Apps 2025',
     'GDG on Campus UIC',
     'TESDA Regional Cybersecurity Champion',
+    'RAG Developer',
 ];

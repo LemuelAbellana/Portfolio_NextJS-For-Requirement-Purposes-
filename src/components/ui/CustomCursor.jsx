@@ -5,7 +5,8 @@ import { gsap, prefersReducedMotion } from '@/lib/gsap';
 
 const INTERACTIVE = 'a, button, [role="button"], input, textarea, select, label, [data-cursor]';
 
-// Gold dot + trailing ring, driven only by pointer movement (no idle loop).
+// Gold dot + trailing gold ring that turns purple over interactive targets
+// (.cursor-ring[data-hover] in globals.css). Driven only by pointer movement (no idle loop).
 // Native cursor stays visible; desktop pointers only, off for reduced motion.
 export default function CustomCursor() {
     const [enabled, setEnabled] = useState(false);
@@ -36,7 +37,7 @@ export default function CustomCursor() {
             const over = !!e.target.closest?.(INTERACTIVE);
             if (over !== hovering) {
                 hovering = over;
-                ring.toggleAttribute('data-hover', over); // fill tint comes from .cursor-ring in globals.css
+                ring.toggleAttribute('data-hover', over); // purple ring + tint come from .cursor-ring in globals.css
                 gsap.to(ring, { scale: over ? 1.9 : 1, duration: 0.3, ease: 'power3.out' });
                 gsap.to(dot, { scale: over ? 0 : 1, duration: 0.2 });
             }

@@ -30,7 +30,7 @@ export default function SoundToggle({ className = '', compact = false }) {
             aria-pressed={on}
             aria-label={on ? 'Mute interface sounds' : 'Turn on interface sounds'}
             title={on ? 'Sound on' : 'Sound off'}
-            className={`inline-flex shrink-0 items-center justify-center rounded-full ${compact ? 'h-9 w-9 hover:bg-surface' : 'h-11 w-11 border border-line hover:border-gold-text'} transition hover:text-gold-text ${on ? 'text-text' : 'text-muted'} ${className}`}
+            className={`inline-flex shrink-0 items-center justify-center rounded-full ${compact ? 'h-9 w-9 hover:bg-surface' : 'h-11 w-11 border border-line hover:border-purple-bright'} transition hover:text-gold-text ${on ? 'text-text' : 'text-muted'} ${className}`}
         >
             {on ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
         </button>

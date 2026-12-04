@@ -1,23 +1,62 @@
 'use client';
 
 import { useLayoutEffect, useRef } from 'react';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { gsap, ScrollTrigger, SplitText, prefersReducedMotion } from '@/lib/gsap';
-import Button from '@/components/ui/Button';
 import Signature from '@/components/ui/Signature';
-import PlayerCard from '@/components/ui/PlayerCard';
-import { availability, valueProp, heroInfo, credibility } from '@/data/hero';
+import HeroLogo from '@/components/ui/HeroLogo';
+import { availability, valueProp, heroInfo, credentials } from '@/data/hero';
 
-// Editorial-poster hero. lg+: two columns — copy (with the giant name) on the
-// left, a trading-card-style PlayerCard on the right. Below lg the card stacks
-// under the copy at a smaller size.
+// Editorial-poster hero: eyebrow, giant two-line name, value proposition, then the facts row and
+// the credentials line across the full width. lg+: the interactive LA monogram sits right of the
+// name + summary and spans from the ink top of "Lemuel" down to the summary's last baseline
+// ("…team's plate."). Below lg the name needs the full width, so the monogram is hidden (the
+// header already shows the logo).
 const LINE_MASK = 'block pb-[0.06em] [clip-path:inset(-0.3em_-0.15em_0_-0.15em)]';
 // A slightly heavier, size-aware stroke so the hollow surname stays legible.
 const OUTLINE_STROKE = { WebkitTextStrokeWidth: 'clamp(1.5px, 0.016em, 2.5px)' };
+// lg+ name size is a touch smaller than before so name + summary + monogram fit side by side
+// from 1024px to 1920px without the monogram hitting its width cap.
+const NAME_SIZE = 'text-[clamp(4rem,19vw,10rem)] lg:text-[clamp(5rem,8.5vw,9rem)]';
+// Ink top of the "Lemuel" signature below the h1's top edge, in the name's em (tuned to the fonts).
+const INK_TOP_EM = 0.12;
+// Monogram viewBox ratio (HeroLogo crops the SVG tight to the glyphs: 60.4 × 39).
+const LOGO_RATIO = 604 / 390;
+// The text column never gets narrower than this share of the row (nor than "ABELLANA" itself).
+const MIN_TEXT_SHARE = 0.4;
+
+// Layout offset of el inside ancestor (sums offsetTop up the offsetParent chain; ignores transforms).
+function offsetWithin(el, ancestor) {
+    let y = 0;
+    for (let n = el; n && n !== ancestor; n = n.offsetParent) y += n.offsetTop;
+    return y;
+}
+
+// Width of the glyphs only. SplitText wraps letters in block-level wrappers, so a range over the
+// whole element reports the full row width; union the text nodes' own rects instead.
+function textWidth(el) {
+    if (!el) return 0;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let left = Infinity;
+    let right = -Infinity;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim()) continue;
+        range.selectNodeContents(n);
+        const r = range.getBoundingClientRect();
+        if (!r.width) continue;
+        left = Math.min(left, r.left);
+        right = Math.max(right, r.right);
+    }
+    return right > left ? right - left : 0;
+}
 
 export default function HeroSection() {
     const rootRef = useRef(null);
-    const magnetRef = useRef(null);
+    const rowRef = useRef(null);
+    const nameRef = useRef(null);
+    const surnameRef = useRef(null);
+    const baselineRef = useRef(null);
+    const slotRef = useRef(null);
 
     // Intro: surname chars rise once the loader has finished; the first name signs itself on a loop.
     useLayoutEffect(() => {
@@ -41,7 +80,6 @@ export default function HeroSection() {
             renderPen();
             gsap.set('[data-sig-flourish]', { drawSVG: '0%' });
             gsap.set('[data-hero-fade]', { autoAlpha: 0, y: 24 });
-            gsap.set('[data-hero-card]', { autoAlpha: 0, y: 80, rotationY: -14, rotationZ: 2, transformPerspective: 1100 });
         }, rootRef);
 
         let played = false;
@@ -52,9 +90,7 @@ export default function HeroSection() {
             ctx.add(() => {
                 gsap.timeline({ defaults: { ease: 'power4.out' } })
                     .to(split.chars, { yPercent: 0, duration: 1.1, stagger: 0.035 }, 0.5)
-                    .to('[data-hero-fade]', { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.08 }, 1.2)
-                    // Card rises and turns in once, alongside the copy.
-                    .to('[data-hero-card]', { autoAlpha: 1, y: 0, rotationY: 0, rotationZ: 0, duration: 1.2, ease: 'power3.out', clearProps: 'transform' }, 0.3);
+                    .to('[data-hero-fade]', { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.08 }, 1.2);
 
                 // Signature loop: written left to right like a pen, flourish underneath, held for 3s,
                 // then wiped away left to right the same way, and signed again.
@@ -95,95 +131,120 @@ export default function HeroSection() {
         };
     }, []);
 
-    // Magnetic primary CTA (desktop pointers only).
+    // lg+: size the monogram slot from the measured text column (signature ink top → last baseline
+    // of the summary). Layout offsets (offsetTop) ignore the intro transforms, so this is stable
+    // while things animate. Width follows the ratio, capped so the text column stays readable.
     useLayoutEffect(() => {
-        const el = magnetRef.current;
-        if (!el || prefersReducedMotion() || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-        const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3.out' });
-        const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3.out' });
-        const onMove = (e) => {
-            const r = el.getBoundingClientRect();
-            xTo((e.clientX - (r.left + r.width / 2)) * 0.35);
-            yTo((e.clientY - (r.top + r.height / 2)) * 0.35);
+        const row = rowRef.current;
+        const slot = slotRef.current;
+        if (!row || !slot) return;
+        let frame = 0;
+        const fit = () => {
+            frame = 0;
+            const name = nameRef.current;
+            const baseline = baselineRef.current;
+            if (!name || !baseline || slot.offsetParent === null) return; // hidden below lg
+            const top = offsetWithin(name, row) + INK_TOP_EM * parseFloat(getComputedStyle(name).fontSize);
+            const height = offsetWithin(baseline, row) - top;
+            const minText = Math.max(textWidth(surnameRef.current), row.clientWidth * MIN_TEXT_SHARE);
+            const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+            const width = Math.max(0, Math.min(height * LOGO_RATIO, row.clientWidth - gap - minText));
+            slot.style.marginTop = `${top}px`;
+            slot.style.width = `${width}px`;
+            slot.style.height = `${width / LOGO_RATIO}px`;
         };
-        const onLeave = () => {
-            xTo(0);
-            yTo(0);
-        };
-        el.addEventListener('pointermove', onMove);
-        el.addEventListener('pointerleave', onLeave);
+        fit();
+        // Coalesce to one update per frame (the slot's width reflows the text column it observes).
+        const ro = new ResizeObserver(() => {
+            if (!frame) frame = requestAnimationFrame(fit);
+        });
+        ro.observe(row);
+        ro.observe(nameRef.current);
+        ro.observe(baselineRef.current.parentElement);
+        document.fonts?.ready.then(() => slotRef.current && fit());
         return () => {
-            el.removeEventListener('pointermove', onMove);
-            el.removeEventListener('pointerleave', onLeave);
-            gsap.set(el, { clearProps: 'transform' });
+            ro.disconnect();
+            cancelAnimationFrame(frame);
         };
     }, []);
 
     return (
         <section id="home" ref={rootRef} aria-label="Introduction" className="relative flex min-h-[100svh] flex-col pt-28 pb-8 md:pt-32 lg:pb-10">
             <div className="container-x flex flex-1 flex-col justify-end">
-                <div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_clamp(17rem,24vw,21rem)] lg:items-end lg:gap-14 xl:gap-20">
-                    <div className="min-w-0">
-                        <p data-hero-fade className="flex items-center gap-3 font-mono text-[0.7rem] uppercase tracking-[0.22em] text-muted sm:text-xs">
-                            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                                <span className="absolute -inset-1 rounded-full bg-emerald-500/25" />
-                                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                            </span>
-                            {availability}
-                        </p>
+                <div className="min-w-0">
+                    <p
+                        data-hero-fade
+                        className="inline-flex items-center gap-3 font-mono text-[0.7rem] uppercase tracking-[0.22em] text-muted sm:text-xs"
+                    >
+                        <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                            <span className="absolute -inset-1 rounded-full bg-emerald-500/25" />
+                            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                        </span>
+                        {availability}
+                    </p>
 
-                        <h1
-                            aria-label="Lemuel Abellana"
-                            className="mt-6 font-display text-[clamp(4rem,19vw,10rem)] uppercase leading-[0.9] tracking-tight text-text lg:text-[clamp(6rem,10.5vw,10rem)]"
-                        >
-                            {/* Masks for the char rise: clip only the bottom edge (negative top/sides)
-                                so tall glyphs and the outline stroke are never cut off. */}
-                            <span className="block normal-case" aria-hidden="true">
-                                <Signature text="Lemuel" className="-mb-[0.12em] -ml-[0.05em] block h-[1.6em] w-auto max-w-full text-text" />
-                            </span>
-                            <span className={`${LINE_MASK} -mt-[0.08em]`} aria-hidden="true">
-                                <span data-hero-line className="text-outline block" style={OUTLINE_STROKE}>
-                                    Abellana
+                    {/* lg+: text column (name + summary) beside the monogram slot, which the effect
+                        above sizes to span signature ink top → summary's last baseline. */}
+                    <div ref={rowRef} className="relative mt-6 lg:flex lg:items-start lg:gap-x-[clamp(2rem,3.5vw,4rem)]">
+                        <div className="min-w-0 lg:flex-1">
+                            <h1
+                                ref={nameRef}
+                                aria-label="Lemuel Abellana"
+                                className={`min-w-0 font-display uppercase leading-[0.9] tracking-tight text-text ${NAME_SIZE}`}
+                            >
+                                {/* Masks for the char rise: clip only the bottom edge (negative top/sides)
+                                    so tall glyphs and the outline stroke are never cut off. */}
+                                <span className="block normal-case" aria-hidden="true">
+                                    <Signature text="Lemuel" className="-mb-[0.12em] -ml-[0.05em] block h-[1.6em] w-auto max-w-full text-text" />
                                 </span>
-                            </span>
-                        </h1>
+                                <span className={`${LINE_MASK} -mt-[0.08em]`} aria-hidden="true">
+                                    <span ref={surnameRef} data-hero-line className="text-outline block" style={OUTLINE_STROKE}>
+                                        Abellana
+                                    </span>
+                                </span>
+                            </h1>
 
-                        <p data-hero-fade className="mt-7 max-w-xl text-lg leading-relaxed text-text md:text-xl">
-                            {valueProp}
-                        </p>
-
-                        <div data-hero-fade className="mt-8 flex flex-wrap items-center gap-3">
-                            <span ref={magnetRef} className="inline-block">
-                                <Button href="#contact" size="lg">
-                                    Start a project <ArrowUpRight aria-hidden="true" />
-                                </Button>
-                            </span>
-                            <Button href="#projects" variant="outline" size="lg">
-                                See my work <ArrowDownRight aria-hidden="true" />
-                            </Button>
+                            <p data-hero-fade className="mt-7 max-w-xl text-lg leading-relaxed text-text md:text-xl">
+                                {valueProp}
+                                {/* Zero-size marker: its offsetTop is the last line's baseline. */}
+                                <span ref={baselineRef} className="inline-block" aria-hidden="true" />
+                            </p>
                         </div>
 
-                        <dl data-hero-fade className="mt-10 grid gap-x-8 gap-y-4 sm:grid-cols-3">
-                            {heroInfo.map((item) => (
-                                <div key={item.label} className="border-l border-line pl-4">
-                                    <dt className="font-mono text-[0.68rem] uppercase tracking-[0.22em] text-gold-text">{item.label}</dt>
-                                    <dd className="mt-1 text-sm text-text">{item.value}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </div>
-
-                    <div data-hero-card className="mx-auto w-full max-w-[17.5rem] sm:max-w-[19rem] lg:mx-0 lg:max-w-none">
-                        <PlayerCard />
+                        {/* 3D hand-off target: nothing animates this wrapper (HeroLogo animates inner
+                            elements only), and its box is exactly the visible monogram. */}
+                        <div ref={slotRef} data-model-slot="hero" aria-hidden="true" className="hidden shrink-0 lg:block">
+                            <HeroLogo className="h-full w-full" />
+                        </div>
                     </div>
                 </div>
 
+                {/* Facts: one editorial row, hairline rules, numbered mono labels. 2×2 below lg. */}
+                <dl data-hero-fade className="mt-10 grid grid-cols-2 border-t border-line sm:mt-12 lg:mt-14 lg:grid-cols-4">
+                    {heroInfo.map((item, i) => (
+                        <div
+                            key={item.label}
+                            className={`min-w-0 border-line py-5 pr-4 ${i % 2 ? 'border-l pl-5' : ''} ${i >= 2 ? 'border-t lg:border-t-0' : ''} ${i > 0 ? 'lg:border-l lg:pl-6' : ''}`}
+                        >
+                            <dt className="flex items-baseline gap-2.5 font-mono text-[0.66rem] uppercase tracking-[0.22em] text-muted">
+                                <span className="text-gold-text" aria-hidden="true">
+                                    {String(i + 1).padStart(2, '0')}
+                                </span>
+                                {item.label}
+                            </dt>
+                            <dd className="mt-2 text-[0.95rem] font-medium leading-snug text-text" title={item.title}>
+                                {item.value}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+
                 <ul
                     data-hero-fade
-                    aria-label="Highlights"
-                    className="mt-12 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-5 font-mono text-[0.68rem] uppercase tracking-[0.18em] text-muted"
+                    aria-label="Credentials"
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-5 font-mono text-[0.68rem] uppercase tracking-[0.18em] text-muted"
                 >
-                    {credibility.map((item, i) => (
+                    {credentials.map((item, i) => (
                         <li key={item} className="flex items-center gap-4">
                             {i > 0 && (
                                 <span className="text-gold-text" aria-hidden="true">

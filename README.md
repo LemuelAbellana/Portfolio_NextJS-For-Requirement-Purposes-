@@ -67,6 +67,24 @@ developer easter egg (check the console, then try the Konami code: ↑↑↓↓�
 
 Accessibility: `prefers-reduced-motion` turns off all GSAP effects (pinned gallery becomes a normal list); all content is real HTML text; the case-study modal traps Esc/focus.
 
+## Chatbot
+
+The gold chat button (bottom-right) answers visitors' questions about you — services, projects,
+experience, achievements, stack, availability and how to get in touch. Everything it knows comes from
+`src/data/` (built in `src/lib/chatKnowledge.js`), so updating your data updates the bot.
+
+- **No key (default):** a built-in keyword matcher answers instantly from your data. Nothing to set up.
+- **AI mode:** add your Anthropic key to `.env.local` (and to Vercel → Settings → Environment Variables):
+
+  ```bash
+  ANTHROPIC_API_KEY=sk-ant-...
+  # CHAT_MODEL=claude-haiku-5-5   # optional override
+  ```
+
+  The API route `src/app/api/chat/route.js` then asks Claude, grounded in the same data. If the API
+  errors or times out (10 s) it falls back to the local answers. Requests are rate-limited per IP
+  (20 per 5 minutes). See `.env.example`.
+
 ## Routes
 
 | Path | Description |
@@ -76,6 +94,7 @@ Accessibility: `prefers-reduced-motion` turns off all GSAP effects (pinned galle
 | `/leadership` | Full leadership timeline |
 | `/achievements-gallery` | Certificate & achievement gallery |
 | `/download-cv` | Downloads the CV PDF |
+| `/api/chat` | Chatbot endpoint (POST) |
 
 ## Deploy (Vercel)
 

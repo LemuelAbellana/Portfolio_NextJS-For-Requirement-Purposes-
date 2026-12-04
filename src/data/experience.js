@@ -2,6 +2,7 @@
 //
 // kind:        'Work' or 'Leadership' — shown as a small badge on each card.
 // showOnHome:  set to false to keep an entry out of the home timeline (it stays in this file).
+// showOnLeadership: set to false to keep an entry off the /leadership page (numbering there stays sequential).
 // points:      the home page shows the first 3.
 // short:       big label used on the /leadership timeline (optional).
 export const experience = [
@@ -9,8 +10,8 @@ export const experience = [
         kind: 'Work',
         date: 'Jan 2026 – Present',
         role: 'Lead Developer, Incubatee',
-        short: 'TBI',
-        org: 'MARIAN TBI · University of the Immaculate Conception',
+        short: 'Marian TBI',
+        org: 'Marian TBI · University of the Immaculate Conception',
         logo: null,
         points: [
             'Lead developer of our startup inside the MARIAN Technology Business Incubator.',
@@ -21,7 +22,7 @@ export const experience = [
         kind: 'Work',
         date: 'Jul 2024 – Present',
         role: 'Lead Software Engineer',
-        short: 'UIC',
+        short: 'University of the Immaculate Conception',
         org: 'University of the Immaculate Conception',
         logo: null,
         points: [
@@ -35,6 +36,7 @@ export const experience = [
         date: 'Jul 2025 – Nov 2025',
         role: 'Lead Mobile App Developer',
         short: 'AYO',
+        showOnLeadership: false,
         org: 'Ayo-ayo AI Green Computing · UIC',
         logo: null,
         points: ['Led mobile development of an AI-powered app for e-waste solutions, with recycle, donate and sell flows.'],
@@ -54,7 +56,7 @@ export const experience = [
         role: 'Vice Mayor & COO, now Chief Marketing Officer',
         org: 'Google Developer Groups on Campus - UIC',
         logo: '/assets/images/gdglogo.png',
-        short: 'GDGOC',
+        short: 'GDGOC-UIC',
         points: [
             'Created programs, seminars and workshops for the 2025–2026 school year as Chief Operating Officer.',
             'Prepared activity plans, budget requests and liquidation documentation.',
@@ -82,7 +84,7 @@ export const experience = [
         showOnHome: false,
         date: '2023–2024',
         role: 'Project Team Lead / Spearheader',
-        org: 'NSTP-CWTS · UIC-CCS',
+        org: 'NSTP-CWTS · College of Computer Studies',
         logo: '/assets/images/ccslogo.png',
         short: 'CCS',
         points: [

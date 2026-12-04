@@ -5,8 +5,8 @@ import RevealText from '@/components/ui/RevealText';
 /**
  * Section heading used across the site.
  *
- *   ┌ 02 ┐  (huge outlined jersey numeral)
- *   SERVICES ─────────  (mono eyebrow + gold/purple trim)
+ *   ┌ 02 ┐  (huge outlined gold jersey numeral)
+ *   ┃ SERVICES ───────  (purple tick + gold mono eyebrow + purple rule fading out)
  *   HOW I CAN HELP      (Anton display title, word-by-word reveal)
  *   Short subtitle…
  *
@@ -26,8 +26,9 @@ export default function SectionHeader({ number, eyebrow, title, subtitle, align 
                         )}
                         {eyebrow && (
                             <span className="flex items-center gap-3 font-mono text-xs uppercase tracking-[0.28em] text-gold-text">
+                                <span aria-hidden="true" className="h-3.5 w-[3px] rounded-full bg-purple-bright" />
                                 {eyebrow}
-                                <span aria-hidden="true" className="trim-thin hidden w-16 sm:block" />
+                                <span aria-hidden="true" className="hidden h-[2px] w-20 rounded-full bg-linear-to-r from-purple-bright to-transparent sm:block" />
                             </span>
                         )}
                     </div>

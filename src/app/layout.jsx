@@ -1,16 +1,19 @@
 import './globals.css';
-import { Anton, Great_Vibes, Inter, JetBrains_Mono } from 'next/font/google';
+import { Anton, Great_Vibes, Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google';
 import { siteUrl } from '@/data/site';
 import ScrollProgress from '@/components/ui/ScrollProgress';
 import CustomCursor from '@/components/ui/CustomCursor';
 import EasterEgg from '@/components/ui/EasterEgg';
 import SoundFx from '@/components/ui/SoundFx';
+import PageTransition from '@/components/layout/PageTransition';
 
 // Self-hosted at build time by next/font (no layout shift, no Google Fonts request).
 const anton = Anton({ subsets: ['latin'], weight: '400', variable: '--font-anton', display: 'swap' });
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 // Script face for the handwritten signature in the hero.
 const signature = Great_Vibes({ subsets: ['latin'], weight: '400', variable: '--font-great-vibes', display: 'swap' });
+// Editorial serif for the /ask chat greeting and headings.
+const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], variable: '--font-instrument', display: 'swap' });
 const jetbrains = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-jetbrains', display: 'swap' });
 
 const description =
@@ -54,13 +57,6 @@ export const metadata = {
         description,
     },
     robots: { index: true, follow: true },
-    icons: {
-        icon: [
-            { url: '/assets/images/logolems-favicon.png', sizes: '32x32', type: 'image/png' },
-            { url: '/assets/images/logolems-favicon.png', sizes: '192x192', type: 'image/png' },
-        ],
-        apple: '/assets/images/logolems-favicon.png',
-    },
 };
 
 export const viewport = {
@@ -79,7 +75,7 @@ const bootScript = `(function(){try{var d=document.documentElement;d.dataset.the
 export default function RootLayout({ children }) {
     return (
         // suppressHydrationWarning: bootScript mutates <html> attributes before React hydrates.
-        <html lang="en" data-theme="dark" suppressHydrationWarning className={`${anton.variable} ${inter.variable} ${jetbrains.variable} ${signature.variable}`}>
+        <html lang="en" data-theme="dark" suppressHydrationWarning className={`${anton.variable} ${inter.variable} ${jetbrains.variable} ${signature.variable} ${serif.variable}`}>
             <head>
                 <script dangerouslySetInnerHTML={{ __html: bootScript }} />
                 <noscript>
@@ -95,6 +91,7 @@ export default function RootLayout({ children }) {
                 <CustomCursor />
                 <EasterEgg />
                 <SoundFx />
+                <PageTransition />
             </body>
         </html>
     );

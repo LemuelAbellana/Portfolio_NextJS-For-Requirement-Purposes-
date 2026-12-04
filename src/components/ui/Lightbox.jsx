@@ -123,7 +123,7 @@ export default function Lightbox({ items = [], index, onClose, onIndexChange }) 
     if (!mounted) return null;
 
     const navBtn =
-        'grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-text transition hover:border-gold hover:text-gold-text disabled:opacity-40';
+        'grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-text transition hover:border-purple-bright hover:text-purple-text disabled:opacity-40';
     const ease = [0.22, 1, 0.36, 1];
     // `custom` carries the step direction so the leaving image exits the opposite way.
     const shift = reduce ? 0 : 40;
@@ -190,17 +190,16 @@ export default function Lightbox({ items = [], index, onClose, onIndexChange }) 
 
                         {/* Caption panel */}
                         <div className="relative flex max-h-[45vh] shrink-0 flex-col border-t border-line lg:max-h-none lg:w-[24rem] lg:border-l lg:border-t-0">
-                            <div className="trim shrink-0" aria-hidden="true" />
                             <div className="flex items-center justify-between gap-4 px-6 pt-5">
                                 <p className="font-mono text-xs tracking-[0.2em] text-muted">
-                                    <span className="text-gold-text">{pad(index + 1)}</span> / {pad(total)}
+                                    <span className="text-purple-text">{pad(index + 1)}</span> / {pad(total)}
                                 </p>
                                 <button
                                     ref={closeRef}
                                     type="button"
                                     onClick={onClose}
                                     aria-label="Close viewer"
-                                    className="grid h-11 w-11 place-items-center rounded-full border border-line text-text transition hover:border-gold hover:text-gold-text"
+                                    className="grid h-11 w-11 place-items-center rounded-full border border-line text-text transition hover:border-purple-bright hover:text-purple-text"
                                 >
                                     <X className="h-5 w-5" aria-hidden="true" />
                                 </button>
@@ -208,7 +207,7 @@ export default function Lightbox({ items = [], index, onClose, onIndexChange }) 
 
                             <div className="flex-1 overflow-y-auto px-6 pb-6 pt-4 md:px-8" aria-live="polite">
                                 {(item.category || item.date) && (
-                                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.7rem] uppercase tracking-[0.24em] text-gold-text">
+                                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.7rem] uppercase tracking-[0.24em] text-purple-text">
                                         {item.category}
                                         {item.category && item.date && <span aria-hidden="true" className="h-px w-4 bg-line" />}
                                         {item.date && <span className="text-muted">{item.date}</span>}

@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 
-// Thin gold bar pinned to the top edge; scaleX = how far the page is scrolled.
-// gold → gold-text gradient: pure gold on black, deepens to amber on paper.
+// Thin gold → purple bar pinned to the top edge; scaleX = how far the page is scrolled.
+// The gradient is stretched with the bar, so it always ends on purple.
 export default function ScrollProgress() {
     const barRef = useRef(null);
 
@@ -33,7 +33,7 @@ export default function ScrollProgress() {
         <div
             ref={barRef}
             aria-hidden="true"
-            className="pointer-events-none fixed left-0 top-0 z-[60] h-[2px] w-full origin-left bg-linear-to-r from-gold to-gold-text"
+            className="pointer-events-none fixed left-0 top-0 z-[60] h-[2px] w-full origin-left bg-linear-to-r from-gold via-gold to-purple-bright"
             style={{ transform: 'scaleX(0)' }}
         />
     );

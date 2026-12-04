@@ -33,7 +33,9 @@ export const getCaseStudy = (project) => {
 };
 
 const iconBtn =
-    'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-text transition hover:border-gold hover:text-gold-text disabled:pointer-events-none disabled:opacity-40';
+    'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-text transition disabled:pointer-events-none disabled:opacity-40';
+const navBtn = `${iconBtn} hover:border-purple-bright hover:text-purple-text`;
+const closeBtn = `${iconBtn} hover:border-gold hover:text-gold-text`;
 
 /**
  * Accessible case-study dialog, rendered in a portal so transformed/pinned parents
@@ -146,8 +148,8 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
     ].filter(Boolean);
 
     const meta = [
-        ['Category', project.category],
-        ['Role', project.role],
+        ['Category', project.category, 'text-purple-text'],
+        ['Role', project.role, 'text-text'],
     ].filter(([, v]) => v);
 
     return createPortal(
@@ -174,25 +176,23 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
                         exit={reduce ? { opacity: 0 } : sheet ? { y: '100%' } : { opacity: 0, y: 24, scale: 0.98 }}
                         transition={reduce ? { duration: 0 } : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                     >
-                        <div className="trim shrink-0" aria-hidden="true" />
-
                         {/* Sticky bar: counter, prev/next, close. */}
                         <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-3 md:px-6">
                             <p className="mr-auto truncate font-mono text-[0.7rem] uppercase tracking-[0.24em] text-muted">
-                                Case study{counter && <span className="text-gold-text"> · {counter}</span>}
+                                Case study{counter && <span className="text-purple-text"> · {counter}</span>}
                             </p>
                             {hasNav && (
                                 <>
-                                    <button type="button" onClick={onPrev} disabled={!onPrev} aria-label="Previous project" title="Previous (←)" className={iconBtn}>
+                                    <button type="button" onClick={onPrev} disabled={!onPrev} aria-label="Previous project" title="Previous (←)" className={navBtn}>
                                         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                                     </button>
-                                    <button type="button" onClick={onNext} disabled={!onNext} aria-label="Next project" title="Next (→)" className={iconBtn}>
+                                    <button type="button" onClick={onNext} disabled={!onNext} aria-label="Next project" title="Next (→)" className={navBtn}>
                                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                     </button>
                                     <span aria-hidden="true" className="mx-1 h-6 w-px bg-line" />
                                 </>
                             )}
-                            <button ref={closeRef} type="button" onClick={onClose} aria-label="Close case study" className={iconBtn}>
+                            <button ref={closeRef} type="button" onClick={onClose} aria-label="Close case study" className={closeBtn}>
                                 <X className="h-5 w-5" aria-hidden="true" />
                             </button>
                         </div>
@@ -214,10 +214,10 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
                                     </h2>
 
                                     <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
-                                        {meta.map(([label, value]) => (
+                                        {meta.map(([label, value, tone]) => (
                                             <div key={label}>
                                                 <dt className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-muted">{label}</dt>
-                                                <dd className="mt-1 text-sm font-semibold text-text">{value}</dd>
+                                                <dd className={`mt-1 text-sm font-semibold ${tone}`}>{value}</dd>
                                             </div>
                                         ))}
                                     </dl>
@@ -242,7 +242,7 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
                                         {sections.map((row, i) => (
                                             <div key={row.label} className="grid gap-3 border-b border-line py-6 md:grid-cols-[11rem_1fr] md:gap-8">
                                                 <dt className="font-mono text-[0.7rem] uppercase tracking-[0.22em] text-muted md:pt-1">
-                                                    <span className="text-gold-text">{pad(i + 1)}</span> {row.label}
+                                                    <span className="text-purple-text">{pad(i + 1)}</span> {row.label}
                                                 </dt>
                                                 <dd className="space-y-2 leading-relaxed text-text md:text-[1.05rem]">{row.body}</dd>
                                             </div>
@@ -260,9 +260,9 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
                                                         key={label}
                                                         type="button"
                                                         onClick={go}
-                                                        className={`group flex flex-col gap-2 rounded-2xl border border-line p-5 transition hover:border-gold ${label === 'Next' ? 'sm:items-end sm:text-right' : 'text-left'}`}
+                                                        className={`group flex flex-col gap-2 rounded-2xl border border-line p-5 transition hover:border-purple-bright hover:bg-surface items-start text-left ${label === 'Next' ? 'sm:items-end sm:text-right' : ''}`}
                                                     >
-                                                        <span className="flex items-center gap-2 font-mono text-[0.65rem] uppercase tracking-[0.24em] text-muted">
+                                                        <span className="flex items-center gap-2 font-mono text-[0.65rem] uppercase tracking-[0.24em] text-muted transition-colors group-hover:text-purple-text">
                                                             {label === 'Previous' && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
                                                             {label} project
                                                             {label === 'Next' && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}

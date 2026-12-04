@@ -4,9 +4,11 @@
 
 /* =========================================================================
    "Black Mamba" design system
-   Dark  = "away jersey": black + gold, a thin purple trim (default).
+   Dark  = "away jersey": black majority, gold as the action colour, Lakers
+           purple as the supporting colour (default).
    Light = "home jersey": warm gallery paper, ink type, deep gold text,
-           purple as a rare accent.
+           purple reads deep (#552583) on paper.
+   Balance target: ~70% black/neutral, ~20% gold, ~10% purple.
    Theme values live in plain CSS vars below; @theme inline exposes them to
    Tailwind so classes follow the active theme automatically.
 
@@ -19,11 +21,30 @@
                                     themes; also bg-/border-gold-text for 1–2px
                                     gold lines that must read on paper)
      text-on-gold                   text placed on a gold fill
-     text-purple                    rare accent
+     bg-purple                      Lakers purple FILLS / panels / washes
+                                    (use /10–/30 tints on black)
+     bg-/border-purple-bright       rails, rings, borders, glows that must pop
+     text-purple-text               purple used AS text (AA in both themes)
+     text-on-purple                 text on a purple fill (gold on purple: 6.1:1)
    Helper tokens:
      shadow-card  (--shadow)        resting elevation for floating surfaces
                                     (soft + warm on paper, invisible on black)
      bg-scrim     (--scrim)         backdrop behind modals / lightboxes
+
+   Helper classes (plain, unlayered: they win over Tailwind utilities, and
+   Tailwind variants like hover: don't apply to them):
+     .container-x  .section         layout
+     .text-outline                  hollow gold display text (jersey numerals)
+     .trim / .trim-thin             gold + purple stripe (block element)
+     .card  .card-hover  .mark      surfaces, gold hover edge, marker swipe
+     .glow-purple                   soft purple bloom (box-shadow) for a raised
+                                    element; replaces any shadow-* on it
+     .text-gradient-lakers          gold → purple gradient TEXT (background-
+                                    clip). Put it on the element that directly
+                                    holds the text; falls back to gold-text.
+     .bg-lakers                     panel gradient: deep purple → black in dark,
+                                    pale purple → paper in light. Normal text
+                                    tokens stay AA on it in both themes.
    ========================================================================= */
 
 @theme inline {
@@ -31,6 +52,7 @@
     --font-sans: var(--font-inter), 'Inter', system-ui, sans-serif;
     --font-mono: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, monospace;
     --font-signature: var(--font-great-vibes), 'Great Vibes', cursive;
+    --font-serif: var(--font-instrument), 'Instrument Serif', Georgia, serif;
 
     --color-bg: var(--bg);
     --color-elev: var(--elev);
@@ -41,7 +63,10 @@
     --color-gold: var(--gold); /* fills: buttons, highlights, rules */
     --color-gold-text: var(--gold-text); /* gold used AS text (AA in both themes) */
     --color-on-gold: var(--on-gold); /* text placed on a gold fill */
-    --color-purple: var(--purple);
+    --color-purple: var(--purple); /* Lakers purple: fills, panels, washes (use /10–/30 for tints) */
+    --color-purple-bright: var(--purple-bright); /* purple that must pop on black: rails, rings, glows, borders */
+    --color-purple-text: var(--purple-text); /* purple used AS text (AA in both themes) */
+    --color-on-purple: var(--on-purple); /* text placed on a purple fill */
     --color-scrim: var(--scrim); /* modal backdrop */
     --shadow-card: var(--shadow); /* resting elevation */
 }
@@ -56,10 +81,17 @@
     --gold: #fdb927;
     --gold-text: #fdb927; /* 10.5:1 on surface */
     --on-gold: #0a0a0a;
-    --purple: #6b3fa0;
+    --purple: #552583;
+    --purple-bright: #7a4cc2;
+    --purple-text: #a98be6; /* 7.1:1 on bg, 6.5:1 on surface */
+    --on-purple: #f5f3ee; /* 9.6:1 on purple */
     --scrim: rgb(5 5 5 / 0.78);
     --shadow: 0 24px 48px -28px rgb(0 0 0 / 0.9);
     --texture-opacity: 0.05;
+    /* Very faint purple light falling on the black page (dark only). */
+    --page-wash:
+        radial-gradient(70rem 45rem at 100% -10%, rgb(85 37 131 / 0.14), transparent 65%),
+        radial-gradient(60rem 40rem at -10% 110%, rgb(85 37 131 / 0.09), transparent 65%);
     color-scheme: dark;
 }
 
@@ -76,9 +108,13 @@
     --gold-text: #7d5400; /* 5.9 / 5.3 / 6.4 */
     --on-gold: #15120e; /* 10.8 on gold */
     --purple: #552583; /* 9.4 on bg */
+    --purple-bright: #6b3aa8;
+    --purple-text: #552583;
+    --on-purple: #fcfaf5;
     --scrim: rgb(28 22 12 / 0.45);
     --shadow: 0 1px 2px rgb(60 42 10 / 0.06), 0 12px 32px -16px rgb(60 42 10 / 0.22);
     --texture-opacity: 0.07;
+    --page-wash: none;
     color-scheme: light;
 }
 
@@ -92,20 +128,16 @@ body {
 
 body {
     font-family: var(--font-sans);
-    background: var(--bg);
+    background: var(--page-wash), var(--bg);
+    background-attachment: fixed; /* the wash stays put while content scrolls */
     color: var(--text);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
 }
 
 ::selection {
-    background: var(--gold);
-    color: var(--on-gold);
-}
-
-[data-theme='light'] ::selection {
-    background: color-mix(in srgb, var(--gold) 60%, var(--bg));
-    color: var(--text);
+    background: var(--purple);
+    color: var(--on-purple);
 }
 
 /* Subtle snakeskin scale texture over the whole page. On paper it is
@@ -117,11 +149,13 @@ body::before {
     z-index: 0;
     pointer-events: none;
     opacity: var(--texture-opacity);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16' viewBox='0 0 28 16'%3E%3Cpath d='M0 8 Q7 0 14 8 Q21 16 28 8 M-14 0 Q-7 8 0 0 Q7 -8 14 0 Q21 8 28 0 Q35 -8 42 0 M-14 16 Q-7 24 0 16 Q7 8 14 16 Q21 24 28 16' fill='none' stroke='%23888' stroke-width='0.8'/%3E%3C/svg%3E");
+    /* Scales carry a faint purple tint on black; neutral grey on paper. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16' viewBox='0 0 28 16'%3E%3Cpath d='M0 8 Q7 0 14 8 Q21 16 28 8 M-14 0 Q-7 8 0 0 Q7 -8 14 0 Q21 8 28 0 Q35 -8 42 0 M-14 16 Q-7 24 0 16 Q7 8 14 16 Q21 24 28 16' fill='none' stroke='%239d86cf' stroke-width='0.8'/%3E%3C/svg%3E");
 }
 
 [data-theme='light'] body::before {
     mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16' viewBox='0 0 28 16'%3E%3Cpath d='M0 8 Q7 0 14 8 Q21 16 28 8 M-14 0 Q-7 8 0 0 Q7 -8 14 0 Q21 8 28 0 Q35 -8 42 0 M-14 16 Q-7 24 0 16 Q7 8 14 16 Q21 24 28 16' fill='none' stroke='%23888' stroke-width='0.8'/%3E%3C/svg%3E");
 }
 
 /* ---------- Layout helpers ---------- */
@@ -232,6 +266,57 @@ body::before {
     background: linear-gradient(transparent 60%, color-mix(in srgb, var(--gold) 70%, transparent) 60%);
 }
 
+/* ---------- Lakers helpers (purple + gold) ---------- */
+
+/* Soft purple bloom for a raised element (purple buttons, featured cards).
+   On paper a bloom smudges, so it becomes a tight, cool drop shadow. */
+.glow-purple {
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--purple-bright) 30%, transparent),
+        0 16px 44px -16px color-mix(in srgb, var(--purple-bright) 60%, transparent);
+}
+
+[data-theme='light'] .glow-purple {
+    box-shadow:
+        0 1px 2px rgb(40 18 70 / 0.12),
+        0 12px 28px -14px color-mix(in srgb, var(--purple) 45%, transparent);
+}
+
+/* Gold → purple gradient text. Both ends are the text-safe tokens, so every
+   point of the gradient stays readable (AA) in both themes. */
+.text-gradient-lakers {
+    color: var(--gold-text);
+}
+
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    .text-gradient-lakers {
+        --lakers-from: var(--gold);
+        background-image: linear-gradient(100deg, var(--lakers-from) 15%, var(--purple-text) 85%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        -webkit-text-fill-color: transparent;
+    }
+
+    [data-theme='light'] .text-gradient-lakers {
+        --lakers-from: var(--gold-text);
+    }
+}
+
+/* Panel gradient: deep purple fading into black (dark), pale lavender into
+   paper (light). Text tokens (text, muted, gold-text, purple-text) stay AA. */
+.bg-lakers {
+    background:
+        radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--purple) 55%, var(--bg)) 0%, transparent 60%),
+        linear-gradient(135deg, color-mix(in srgb, var(--purple) 30%, var(--bg)) 0%, var(--bg) 70%);
+}
+
+[data-theme='light'] .bg-lakers {
+    background:
+        radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--purple) 12%, var(--surface)) 0%, transparent 60%),
+        linear-gradient(135deg, color-mix(in srgb, var(--purple) 7%, var(--surface)) 0%, var(--surface) 70%);
+}
+
 /* Primary button glow (Button.jsx). Gold bloom on black; a tight warm drop
    shadow on paper (a gold bloom there just looks like a smudge). */
 .btn-glow {
@@ -244,18 +329,61 @@ body::before {
         0 10px 22px -12px color-mix(in srgb, var(--gold-text) 60%, transparent);
 }
 
-/* Header bar (Navbar.jsx): frosted glass. */
+/* Header bar (Navbar.jsx): frosted glass. On black the glass catches a
+   faint purple edge and underglow. */
 .site-nav {
     background: color-mix(in srgb, var(--bg) 82%, transparent);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
+    border-color: color-mix(in srgb, var(--purple-bright) 24%, var(--line));
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--purple-bright) 14%, transparent),
+        0 18px 40px -26px color-mix(in srgb, var(--purple) 80%, transparent),
+        var(--shadow);
 }
 
 [data-theme='light'] .site-nav {
+    border-color: var(--line);
     background: color-mix(in srgb, var(--bg) 76%, transparent);
     backdrop-filter: blur(16px) saturate(1.3);
     -webkit-backdrop-filter: blur(16px) saturate(1.3);
     box-shadow: 0 10px 30px -24px rgb(60 42 10 / 0.35);
+}
+
+/* Footer (Footer.jsx): purple light rising behind the closing statement. */
+.footer-wash {
+    background:
+        radial-gradient(60% 70% at 20% 45%, color-mix(in srgb, var(--purple) 30%, transparent), transparent 70%),
+        linear-gradient(180deg, color-mix(in srgb, var(--purple) 10%, transparent), transparent 75%);
+}
+
+[data-theme='light'] .footer-wash {
+    background:
+        radial-gradient(60% 70% at 20% 45%, color-mix(in srgb, var(--purple) 9%, transparent), transparent 70%),
+        linear-gradient(180deg, color-mix(in srgb, var(--purple) 4%, transparent), transparent 75%);
+}
+
+/* Footer statement fill: solid gold running into a rich purple (purple-bright
+   pops on black; light mode uses the deep amber and purple that read on paper). */
+.text-gradient-footer {
+    color: var(--gold-text);
+}
+
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    .text-gradient-footer {
+        --footer-from: var(--gold);
+        --footer-to: var(--purple-bright);
+        background-image: linear-gradient(100deg, var(--footer-from) 25%, var(--footer-to) 75%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        -webkit-text-fill-color: transparent;
+    }
+
+    [data-theme='light'] .text-gradient-footer {
+        --footer-from: var(--gold-text);
+        --footer-to: var(--purple);
+    }
 }
 
 /* Mobile menu overlay (Navbar.jsx): frosted full-screen panel over the page. */
@@ -266,12 +394,16 @@ body::before {
 }
 
 /* Custom cursor ring fill on interactive targets (CustomCursor.jsx). */
+/* Gold at rest; turns into a purple ring (neutral fill) over links and buttons. */
 .cursor-ring {
-    transition: background-color 0.3s ease;
+    transition:
+        background-color 0.3s ease,
+        border-color 0.3s ease;
 }
 
 .cursor-ring[data-hover] {
-    background-color: color-mix(in srgb, var(--gold) 14%, transparent);
+    border-color: var(--purple-bright);
+    background-color: color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 /* ---------- Theme switch ----------
@@ -352,9 +484,15 @@ html::-webkit-scrollbar-thumb {
     border: 3px solid var(--bg);
 }
 
+html::-webkit-scrollbar-thumb:hover {
+    background: var(--purple-bright);
+}
+
 /* ---------- Intro loader (components/ui/Loader.jsx) ----------
    Always black (both themes). The name is the progress bar: an outlined layer
-   with a solid gold copy on top whose clip-path is opened by Loader.jsx. */
+   with a solid gold copy on top whose clip-path is opened by Loader.jsx. A thin
+   purple rail along the bottom edge sweeps in step with it, and a low purple
+   light sits behind the name. */
 .site-loader {
     position: fixed;
     inset: 0;
@@ -364,7 +502,9 @@ html::-webkit-scrollbar-thumb {
     justify-content: space-between;
     padding: 1.25rem 1.25rem 0;
     overflow: hidden;
-    background: #0a0a0a;
+    background:
+        radial-gradient(80% 55% at 50% 115%, rgb(85 37 131 / 0.42), transparent 70%),
+        #0a0a0a;
     color: #f5f3ee;
     font-family: var(--font-mono);
     font-size: 0.68rem;
@@ -423,6 +563,18 @@ html[data-intro-seen] .site-loader {
     inset: 0;
     color: #fdb927;
     clip-path: inset(0 100% 0 0);
+}
+
+/* Purple progress rail: scaleX set by Loader.jsx alongside the name fill. */
+.site-loader-rail {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 1;
+    height: 3px;
+    background: linear-gradient(90deg, #552583, #7a4cc2);
+    box-shadow: 0 0 18px 1px rgb(122 76 194 / 0.55);
+    transform: scaleX(0);
+    transform-origin: left;
 }
 
 @media (min-width: 768px) {

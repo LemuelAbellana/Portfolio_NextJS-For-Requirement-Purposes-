@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Clock, Copy, Download, Mail, RotateCcw, Send } from 'lucide-react';
-import Reveal from '@/components/ui/Reveal';
-import { gsap, prefersReducedMotion } from '@/lib/gsap';
+import { gsap, prefersReducedMotion, SplitText } from '@/lib/gsap';
+import MiniStage from '@/components/three/MiniStage';
+import buildPlane from '@/components/three/models/plane';
 import { formspreeId, resumeHref } from '@/data/site';
+import { profile as profileData } from '@/data/profile';
 import { otherInquiries, services } from '@/data/services';
 
 const serviceOptions = [...services.map((s) => s.title), ...otherInquiries];
@@ -28,10 +30,10 @@ function LocalTime() {
     }, []);
     return (
         <p className="flex min-h-6 items-center gap-2.5 text-sm text-muted">
-            <Clock className="h-4 w-4 shrink-0 text-gold-text" aria-hidden="true" />
+            <Clock className="h-4 w-4 shrink-0 text-purple-text" aria-hidden="true" />
             {time && (
                 <span>
-                    It&apos;s <span className="font-semibold text-text tabular-nums">{time}</span> in {contactNotes.city}
+                    It&apos;s <span className="font-semibold text-purple-text tabular-nums">{time}</span> in {contactNotes.city}
                 </span>
             )}
         </p>
@@ -56,25 +58,120 @@ function BrandIcon({ name }) {
 const labelClass = 'block font-mono text-[0.7rem] uppercase tracking-[0.2em] text-muted';
 // Inputs sit on the surface colour with a text-tinted hairline, so they read clearly on
 // the warm light-mode panel as well as in dark mode. Invalid styling only after interaction.
+// `peer` drives the gold underline that draws in on focus (see <Ink />).
 const inputClass =
-    'mt-2 block min-h-12 w-full rounded-xl border border-text/15 bg-surface px-4 py-3 font-sans text-base normal-case tracking-normal text-text placeholder:text-muted/70 transition-colors hover:border-text/30 focus:border-gold focus:outline-none user-invalid:border-red-500/70';
+    'peer block min-h-12 w-full rounded-xl border border-text/15 bg-surface px-4 py-3 font-sans text-base normal-case tracking-normal text-text placeholder:text-muted/70 transition-colors hover:border-text/30 focus:border-gold/70 focus:outline-none user-invalid:border-red-500/70';
+
+// A chosen service (picked here or sent from Services via `select-service`) wears a purple edge.
+const selectedClass = inputClass.replace('border-text/15', 'border-purple-bright/70').replace('hover:border-text/30', 'hover:border-purple-bright');
+
+/** Focus state: a gold line draws in left → right along the field's bottom edge. */
+function Ink() {
+    return (
+        <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-3 bottom-0 h-0.5 origin-left scale-x-0 rounded-full bg-gold transition-transform duration-500 ease-out peer-focus:scale-x-100 motion-reduce:transition-none"
+        />
+    );
+}
+
+/** Magnetic pull toward the pointer on fine-pointer devices (no-op for touch / reduced motion). */
+function useMagnetic(ref, active) {
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || !active || prefersReducedMotion() || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+        const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3.out' });
+        const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3.out' });
+        const move = (e) => {
+            const r = el.getBoundingClientRect();
+            xTo((e.clientX - (r.left + r.width / 2)) * 0.25);
+            yTo((e.clientY - (r.top + r.height / 2)) * 0.35);
+        };
+        const leave = () => {
+            xTo(0);
+            yTo(0);
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerleave', leave);
+        return () => {
+            el.removeEventListener('pointermove', move);
+            el.removeEventListener('pointerleave', leave);
+            gsap.killTweensOf(el);
+            gsap.set(el, { clearProps: 'transform' });
+        };
+    }, [ref, active]);
+}
+
+// Under "Let's talk.": the gold line the paper plane writes (viewBox units; drawn by scroll).
+const INK_PATH = 'M2 16 C 70 22, 170 21, 270 15 S 372 5, 398 2';
+const INK_SAMPLES = 32;
 
 const statusText = {
     idle: '',
     sending: 'Sending your message…',
     success: `Thanks! Your message was sent. ${contactNotes.replyTime}`,
+    invalid: 'Please add your name, a valid email and a message.',
     error: 'Something went wrong sending your message. Please try again or email me directly.',
-    mailto: 'Opening your email app with the message filled in…',
 };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Sends the message. With a Formspree ID set (src/data/site.js) it posts there; otherwise it
+ * uses FormSubmit's AJAX endpoint, which needs a one-time activation (see site.js).
+ * Resolves on success, throws on any failure (HTTP error, network error, timeout).
+ */
+async function sendMessage(to, fields) {
+    const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined;
+    const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+
+    if (formspreeId) {
+        const res = await fetch(`https://formspree.io/f/${formspreeId}`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ ...fields, _subject: `New portfolio inquiry from ${fields.name}` }),
+            signal,
+        });
+        if (!res.ok) throw new Error(`Formspree responded ${res.status}`);
+        return;
+    }
+
+    const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(to)}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+            ...fields,
+            _subject: `New portfolio inquiry from ${fields.name}`,
+            _template: 'table',
+            _captcha: 'false',
+            _honey: '',
+        }),
+        signal,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !(json.success === true || json.success === 'true')) {
+        throw new Error(json.message || `FormSubmit responded ${res.status}`);
+    }
+}
 
 export default function ContactSection({ profile }) {
     const [status, setStatus] = useState('idle');
     const [copied, setCopied] = useState(false);
     const [service, setService] = useState('');
     const copyTimer = useRef(null);
-    const headRef = useRef(null);
+    const sectionRef = useRef(null);
     const successRef = useRef(null);
-    const email = profile?.email ?? '';
+    const stageRef = useRef(null);
+    const inkRef = useRef(null);
+    const letterRef = useRef(null);
+    const padRef = useRef(null);
+    const sendRef = useRef(null);
+    const email = profile?.email || profileData.email;
+
+    // Shared with the paper plane (models/plane.js): GSAP writes the flight phases here, the
+    // model reads them + the live anchors from measure() every frame.
+    const [flight] = useState(() => ({ approach: 0, write: 0, glide: 0, launch: 0, appear: 1, measure: null }));
+    const [buildFlight] = useState(() => (THREE, scene, camera) => buildPlane(THREE, scene, camera, flight));
 
     useEffect(() => () => clearTimeout(copyTimer.current), []);
 
@@ -85,20 +182,135 @@ export default function ContactSection({ profile }) {
         return () => window.removeEventListener('select-service', onSelect);
     }, []);
 
-    // Headline lines rise out of their masks once.
+    // Anchors for the plane, in px relative to the sticky stage: the ink line under "Let's talk."
+    // (sampled once along its length, mapped through its live screen matrix) and the launch pad
+    // beside the Send button. While the form is swapped for the success panel the pad is gone,
+    // so the pad's last offset from the card's bottom-right corner is reused.
     useEffect(() => {
-        if (prefersReducedMotion() || !headRef.current) return;
-        const ctx = gsap.context(() => {
-            gsap.from('[data-line]', {
-                yPercent: 110,
-                duration: 1,
-                ease: 'power4.out',
-                stagger: 0.12,
-                scrollTrigger: { trigger: headRef.current, start: 'top 80%', once: true },
-            });
-        }, headRef);
-        return () => ctx.revert();
-    }, []);
+        let samples = null;
+        let padOff = { x: 96, y: 64 };
+        flight.measure = () => {
+            const box = stageRef.current;
+            const path = inkRef.current;
+            const card = letterRef.current;
+            if (!box || !path || !card) return null;
+            const m = path.getScreenCTM();
+            if (!m) return null;
+            if (!samples) {
+                const len = path.getTotalLength();
+                if (!len) return null;
+                samples = Array.from({ length: INK_SAMPLES + 1 }, (_, i) => {
+                    const p = path.getPointAtLength((len * i) / INK_SAMPLES);
+                    return { x: p.x, y: p.y };
+                });
+            }
+            const sr = box.getBoundingClientRect();
+            const line = samples.map((p) => ({ x: m.a * p.x + m.c * p.y + m.e - sr.left, y: m.b * p.x + m.d * p.y + m.f - sr.top }));
+            const cr = card.getBoundingClientRect();
+            const pad = padRef.current;
+            if (pad) {
+                const pr = pad.getBoundingClientRect();
+                padOff = { x: cr.right - (pr.left + pr.width / 2), y: cr.bottom - (pr.top + pr.height / 2) };
+            }
+            return { w: sr.width, h: sr.height, line, dock: { x: cr.right - padOff.x - sr.left, y: cr.bottom - padOff.y - sr.top } };
+        };
+        return () => {
+            flight.measure = null;
+            gsap.killTweensOf(flight, 'launch,appear');
+        };
+    }, [flight]);
+
+    // The plane carries the message: it takes off when a send succeeds, and glides back onto
+    // the pad for "Send another".
+    useEffect(() => {
+        if (prefersReducedMotion()) return;
+        if (status === 'success') {
+            gsap.to(flight, { launch: 1, duration: 1.6, ease: 'power2.in', overwrite: 'auto' });
+        } else if (status === 'idle' && flight.launch > 0) {
+            gsap.killTweensOf(flight, 'launch');
+            gsap.set(flight, { launch: 0 });
+            gsap.fromTo(flight, { appear: 0 }, { appear: 1, duration: 0.9, ease: 'power2.out', overwrite: 'auto' });
+        }
+    }, [status, flight]);
+
+    useMagnetic(sendRef, status !== 'success');
+
+    // Scroll story (scrubbed, so it all reverses on scroll-up):
+    //  1. the headline rises char by char out of a tilt;
+    //  2. the paper plane swoops in and writes a gold line under "Let's talk." (the SVG draws in
+    //     lockstep with the plane riding its tip);
+    //  3. it dives and lands on the pad beside "Send message", waiting to carry the message.
+    // Plus: the form card opens flat like a letter, the info column swings in on Y, and the scene
+    // dollies in / eases back under the footer. Reduced motion matches neither query: final state.
+    useLayoutEffect(() => {
+        const root = sectionRef.current;
+        if (!root) return;
+        const mm = gsap.matchMedia(root);
+        const build = (mobile) => {
+            const lines = Array.from(root.querySelectorAll('[data-line]'));
+            const card = letterRef.current;
+            const shade = root.querySelector('[data-letter-shade]');
+            const info = root.querySelector('[data-info]');
+            const split = SplitText.create(lines, { type: 'words,chars', aria: 'none' });
+
+            gsap.timeline({
+                defaults: { ease: 'none' },
+                scrollTrigger: { trigger: '#contact-title', start: 'top 85%', endTrigger: card, end: 'bottom 92%', scrub: 1 },
+            })
+                .fromTo(
+                    split.chars,
+                    {
+                        yPercent: mobile ? 40 : 70,
+                        rotateX: mobile ? -50 : -80,
+                        opacity: 0,
+                        transformOrigin: '50% 100%',
+                        transformPerspective: mobile ? 700 : 1000,
+                    },
+                    { yPercent: 0, rotateX: 0, opacity: 1, ease: 'power3.out', duration: 0.12, stagger: { amount: 0.16 } },
+                    0
+                )
+                .fromTo(flight, { approach: 0 }, { approach: 1, duration: 0.14, ease: 'sine.in' }, 0.18)
+                .fromTo(inkRef.current, { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.3 }, 0.32)
+                .fromTo(flight, { write: 0 }, { write: 1, duration: 0.3 }, 0.32)
+                .fromTo(flight, { glide: 0 }, { glide: 1, duration: 0.38, ease: 'sine.inOut' }, 0.62);
+
+            gsap.timeline({ scrollTrigger: { trigger: card, start: 'top 95%', end: 'top 50%', scrub: 1 } })
+                .fromTo(
+                    card,
+                    { rotateX: mobile ? 15 : 38, z: mobile ? -60 : -120, opacity: 0.4, transformOrigin: '50% 0%', transformPerspective: mobile ? 1000 : 1400 },
+                    { rotateX: 0, z: 0, opacity: 1, ease: 'power2.out' },
+                    0
+                )
+                .fromTo(shade, { opacity: 0.7 }, { opacity: 0, ease: 'power1.out' }, 0);
+
+            gsap.fromTo(
+                info,
+                { rotateY: mobile ? -6 : -12, x: mobile ? 24 : 60, opacity: 0, transformOrigin: '0% 50%', transformPerspective: 1400 },
+                { rotateY: 0, x: 0, opacity: 1, ease: 'power2.out', scrollTrigger: { trigger: info, start: 'top 95%', end: 'top 55%', scrub: 1 } }
+            );
+
+            // Scene layer, "the close-up" (on wrappers, so it never fights the element moves above).
+            // ENTER: a dolly-in — the scene starts pulled back and dim, and settles to scale 1 as the
+            // section's top travels from the viewport bottom to ~45%. The dim layer never takes clicks.
+            const scene = root.querySelector('[data-scene]');
+            gsap.timeline({ scrollTrigger: { trigger: root, start: 'top bottom', end: 'top 45%', scrub: 1 } })
+                .fromTo(scene, { scale: mobile ? 0.94 : 0.88, transformOrigin: '50% 0%' }, { scale: 1, ease: 'power2.out' }, 0)
+                .fromTo('[data-scene-dim]', { opacity: 0.7 }, { opacity: 0, ease: 'power1.out' }, 0);
+
+            // No exit fade: as the footer approaches, the scene eases back a touch (1 → 0.97) so the
+            // footer's dome appears to rise over it. Only a 3% scale, so the content stays legible.
+            gsap.fromTo(
+                '[data-scene-out]',
+                { scale: 1, transformOrigin: '50% 100%' },
+                { scale: mobile ? 0.985 : 0.97, ease: 'none', scrollTrigger: { trigger: root, start: 'bottom 85%', end: 'bottom 35%', scrub: 1 } }
+            );
+
+            return () => split.revert();
+        };
+        mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => build(false));
+        mm.add('(max-width: 767px) and (prefers-reduced-motion: no-preference)', () => build(true));
+        return () => mm.revert();
+    }, [flight]);
 
     const socials = [
         { key: 'github', name: 'GitHub', href: profile?.github },
@@ -129,28 +341,26 @@ export default function ContactSection({ profile }) {
 
     const onSubmit = async (event) => {
         event.preventDefault();
+        if (status === 'sending') return; // no double submits
         const form = event.currentTarget;
         const data = new FormData(form);
 
-        if (data.get('_gotcha')) return; // bot
+        if (data.get('_gotcha')) return; // honeypot filled: a bot, silently skip
 
-        if (!formspreeId) {
-            const topic = data.get('service') ? ` — ${data.get('service')}` : '';
-            const subject = `Portfolio inquiry from ${data.get('name')}${topic}`;
-            const body = `${data.get('message')}\n\n— ${data.get('name')} (${data.get('email')})`;
-            setStatus('mailto');
-            window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        const fields = {
+            name: String(data.get('name') ?? '').trim(),
+            email: String(data.get('email') ?? '').trim(),
+            message: String(data.get('message') ?? '').trim(),
+            service: service || 'Not specified',
+        };
+        if (!fields.name || !EMAIL_RE.test(fields.email) || !fields.message) {
+            setStatus('invalid');
             return;
         }
 
         setStatus('sending');
         try {
-            const res = await fetch(`https://formspree.io/f/${formspreeId}`, {
-                method: 'POST',
-                headers: { Accept: 'application/json' },
-                body: data,
-            });
-            if (!res.ok) throw new Error(`Formspree responded ${res.status}`);
+            await sendMessage(email, fields);
             form.reset();
             setService('');
             setStatus('success');
@@ -167,91 +377,126 @@ export default function ContactSection({ profile }) {
     }, [status]);
 
     return (
-        <section id="contact" aria-labelledby="contact-title" className="section overflow-hidden">
+        <section ref={sectionRef} id="contact" aria-labelledby="contact-title" className="section overflow-clip">
+            {/* Scene wrappers: [data-scene-out] eases back under the footer, [data-scene] dollies in. */}
+            <div data-scene-out>
+            <div data-scene className="relative">
+            {/* Dim layer for the dolly-in; transparent at rest and never intercepts input. */}
+            <span data-scene-dim aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 bg-bg opacity-0" />
             <div className="container-x">
-                <header ref={headRef} className="mb-14 md:mb-20">
+                <header className="mb-14 md:mb-20">
                     <div className="flex items-center gap-4">
                         <span aria-hidden="true" className="text-outline font-display text-5xl leading-none md:text-6xl">
                             06
                         </span>
                         <span className="flex items-center gap-3 font-mono text-xs uppercase tracking-[0.28em] text-gold-text">
                             Contact
-                            <span aria-hidden="true" className="trim-thin hidden w-16 sm:block" />
+                            <span aria-hidden="true" className="hidden h-px w-16 bg-line sm:block" />
                         </span>
                     </div>
-                    <h2 id="contact-title" className="mt-6 font-display text-[clamp(3.5rem,12vw,10.5rem)] uppercase leading-[0.86] tracking-tight text-text">
-                        <span className="block overflow-hidden pb-[0.04em]">
+                    <h2
+                        id="contact-title"
+                        aria-label="Got a project? Let's talk."
+                        className="mt-6 font-display text-[clamp(3.5rem,12vw,10.5rem)] uppercase leading-[0.86] tracking-tight text-text"
+                    >
+                        <span className="block pb-[0.04em]">
                             <span data-line className="block">
                                 Got a project?
                             </span>
                         </span>
-                        <span className="block overflow-hidden pb-[0.04em]">
-                            <span data-line className="block text-gold-text">
-                                Let&apos;s talk.
+                        <span className="block pb-[0.04em]">
+                            <span className="relative inline-block">
+                                <span data-line className="block text-gold-text">
+                                    Let&apos;s talk.
+                                </span>
+                                {/* The line the paper plane writes; fully drawn without JS / with reduced motion. */}
+                                <svg
+                                    aria-hidden="true"
+                                    viewBox="0 0 400 24"
+                                    fill="none"
+                                    className="pointer-events-none absolute left-0 top-[94%] h-auto w-[112%] overflow-visible text-gold-text"
+                                >
+                                    <path ref={inkRef} d={INK_PATH} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                                </svg>
                             </span>
                         </span>
                     </h2>
-                    <p className="mt-6 max-w-xl text-muted md:text-lg">
+                    <p className="mt-10 max-w-xl text-muted md:mt-16 md:text-lg">
                         A system, an app, an automation — or an internship opening. Tell me what you&apos;re solving and we&apos;ll take it from there.
+                    </p>
+                    <p className="mt-6 inline-flex items-center gap-2.5 rounded-full border border-line bg-elev px-4 py-2 text-sm font-medium text-text">
+                        <span aria-hidden="true" className="relative flex h-2.5 w-2.5">
+                            <span className="absolute inset-0 rounded-full bg-emerald-500/40 blur-[3px]" />
+                            <span className="relative h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                        </span>
+                        Available for freelance projects &amp; internships
                     </p>
                 </header>
 
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-                    <Reveal>
-                        <div className="relative overflow-hidden rounded-[1.25rem] border border-line bg-elev">
-                            <div aria-hidden="true" className="trim absolute inset-x-0 top-0" />
-                            {status === 'success' ? (
-                                <div className="flex min-h-[28rem] flex-col items-start justify-center p-6 md:p-10">
-                                    <span className="grid h-14 w-14 place-items-center rounded-full bg-gold text-on-gold">
-                                        <CircleCheck className="h-7 w-7" aria-hidden="true" />
-                                    </span>
-                                    <h3 ref={successRef} tabIndex={-1} className="mt-6 font-display text-4xl uppercase leading-[0.95] tracking-tight text-text focus:outline-none md:text-5xl">
-                                        Message <span className="text-gold-text">sent.</span>
-                                    </h3>
-                                    <p className="mt-4 max-w-md text-muted">
-                                        Thanks for reaching out — it landed in my inbox. {contactNotes.replyTime}
-                                    </p>
-                                    <button
-                                        type="button"
-                                        onClick={() => setStatus('idle')}
-                                        className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-5 text-sm font-semibold text-text transition hover:border-gold hover:text-gold-text"
-                                    >
-                                        <RotateCcw className="h-4 w-4" aria-hidden="true" /> Send another
-                                    </button>
-                                </div>
-                            ) : (
-                            <form onSubmit={onSubmit} aria-describedby="contact-status" className="p-6 pt-8 md:p-10 md:pt-12">
-                                <div className="grid gap-5 sm:grid-cols-2">
-                                    <label className={labelClass}>
-                                        Name
+                    <div ref={letterRef} data-letter className="relative overflow-hidden rounded-[1.25rem] border border-line bg-elev">
+                        {/* Fold shading: fades out as the card opens flat; never intercepts clicks. */}
+                        <span data-letter-shade aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-linear-to-b from-transparent to-bg opacity-0" />
+                        {status === 'success' ? (
+                            <div className="relative flex min-h-[28rem] flex-col items-start justify-center p-6 md:p-10">
+                                <span className="grid h-14 w-14 place-items-center rounded-full bg-gold text-on-gold">
+                                    <CircleCheck className="h-7 w-7" aria-hidden="true" />
+                                </span>
+                                <h3 ref={successRef} tabIndex={-1} className="mt-6 font-display text-4xl uppercase leading-[0.95] tracking-tight text-text focus:outline-none md:text-5xl">
+                                    Message <span className="text-gold-text">sent.</span>
+                                </h3>
+                                <p className="mt-4 max-w-md text-muted">
+                                    Thanks for reaching out — it landed in my inbox. {contactNotes.replyTime}
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => setStatus('idle')}
+                                    className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-5 text-sm font-semibold text-text transition hover:border-gold hover:text-gold-text"
+                                >
+                                    <RotateCcw className="h-4 w-4" aria-hidden="true" /> Send another
+                                </button>
+                            </div>
+                        ) : (
+                        <form onSubmit={onSubmit} aria-describedby="contact-status" aria-busy={sending} className="relative p-6 pt-8 md:p-10 md:pt-12">
+                            <div className="grid gap-5 sm:grid-cols-2">
+                                <label className={labelClass}>
+                                    Name
+                                    <span className="relative mt-2 block">
                                         <input name="name" type="text" required autoComplete="name" placeholder="Your name" className={inputClass} />
-                                    </label>
-                                    <label className={labelClass}>
-                                        Email
-                                        <input name="email" type="email" required autoComplete="email" placeholder="you@example.com" className={inputClass} />
-                                    </label>
-                                </div>
-                                <label className={`${labelClass} mt-5`}>
-                                    What do you need?
-                                    <span className="relative block">
-                                        <select
-                                            name="service"
-                                            value={service}
-                                            onChange={(e) => setService(e.target.value)}
-                                            className={`${inputClass} cursor-pointer appearance-none pr-11`}
-                                        >
-                                            <option value="">Choose one (optional)</option>
-                                            {serviceOptions.map((option) => (
-                                                <option key={option} value={option}>
-                                                    {option}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <ChevronDown className="pointer-events-none absolute right-4 top-1/2 mt-1 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+                                        <Ink />
                                     </span>
                                 </label>
-                                <label className={`${labelClass} mt-5`}>
-                                    Message
+                                <label className={labelClass}>
+                                    Email
+                                    <span className="relative mt-2 block">
+                                        <input name="email" type="email" required autoComplete="email" placeholder="you@example.com" className={inputClass} />
+                                        <Ink />
+                                    </span>
+                                </label>
+                            </div>
+                            <label className={`${labelClass} mt-5`}>
+                                What do you need?
+                                <span className="relative mt-2 block">
+                                    <select
+                                        name="service"
+                                        value={service}
+                                        onChange={(e) => setService(e.target.value)}
+                                        className={`${service ? selectedClass : inputClass} cursor-pointer appearance-none pr-11`}
+                                    >
+                                        <option value="">Choose one (optional)</option>
+                                        {serviceOptions.map((option) => (
+                                            <option key={option} value={option}>
+                                                {option}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <Ink />
+                                    <ChevronDown className={`pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 ${service ? 'text-purple-text' : 'text-muted'}`} aria-hidden="true" />
+                                </span>
+                            </label>
+                            <label className={`${labelClass} mt-5`}>
+                                Message
+                                <span className="relative mt-2 block">
                                     <textarea
                                         name="message"
                                         required
@@ -259,56 +504,59 @@ export default function ContactSection({ profile }) {
                                         placeholder="What are you trying to solve? A rough idea, deadline or budget helps."
                                         className={`${inputClass} resize-y`}
                                     ></textarea>
+                                    <Ink />
+                                </span>
+                            </label>
+
+                            {/* Honeypot: hidden from people, tempting for bots. */}
+                            <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+                                <label>
+                                    Leave this empty
+                                    <input type="text" name="_gotcha" tabIndex={-1} autoComplete="off" />
                                 </label>
+                            </div>
 
-                                {/* Honeypot: hidden from people, tempting for bots. */}
-                                <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
-                                    <label>
-                                        Leave this empty
-                                        <input type="text" name="_gotcha" tabIndex={-1} autoComplete="off" />
-                                    </label>
-                                </div>
-
-                                <div className="mt-8 flex flex-wrap items-center gap-4">
-                                    <button
-                                        type="submit"
-                                        disabled={sending}
-                                        className="inline-flex min-h-13 items-center gap-2 rounded-full bg-gold px-8 text-base font-semibold text-on-gold btn-glow transition hover:-translate-y-0.5 hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
-                                    >
-                                        <Send className="h-4 w-4" aria-hidden="true" />
-                                        {sending ? 'Sending…' : 'Send message'}
-                                    </button>
-                                    <p id="contact-status" role="status" aria-live="polite" className="text-sm text-muted">
-                                        {status !== 'error' && statusText[status]}
+                            <div className="mt-8 flex flex-wrap items-center gap-4">
+                                <button
+                                    ref={sendRef}
+                                    type="submit"
+                                    disabled={sending}
+                                    className="inline-flex min-h-13 items-center gap-2 overflow-hidden rounded-full bg-gold px-8 text-base font-semibold text-on-gold btn-glow transition-[filter,opacity] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
+                                >
+                                    {/* The icon flies off while sending, and is back for the next one. */}
+                                    <Send
+                                        className={`h-4 w-4 transition duration-500 ease-out motion-reduce:transition-none ${sending ? 'translate-x-4 -translate-y-4 opacity-0' : ''}`}
+                                        aria-hidden="true"
+                                    />
+                                    {sending ? 'Sending…' : 'Send message'}
+                                </button>
+                                <p id="contact-status" role="status" aria-live="polite" className={`min-w-0 flex-1 basis-48 text-sm ${status === 'invalid' ? 'text-text' : 'text-muted'}`}>
+                                    {status !== 'error' && statusText[status]}
+                                </p>
+                                {/* Launch pad: the paper plane lands here and takes off when the message is sent.
+                                    With reduced motion (no 3D) a still plane marks the spot. */}
+                                <span ref={padRef} aria-hidden="true" className="ml-auto grid h-12 w-20 shrink-0 place-items-center md:h-14 md:w-28">
+                                    <Send className="hidden h-6 w-6 text-gold-text motion-reduce:block" />
+                                </span>
+                            </div>
+                            {status === 'error' && (
+                                <div role="alert" className="mt-6 flex gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm leading-relaxed text-text">
+                                    <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-500" aria-hidden="true" />
+                                    <p>
+                                        {statusText.error}{' '}
+                                        <a href={`mailto:${email}`} className="font-semibold text-gold-text underline underline-offset-4">
+                                            {email}
+                                        </a>
                                     </p>
                                 </div>
-                                {status === 'error' && (
-                                    <div role="alert" className="mt-6 flex gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm leading-relaxed text-text">
-                                        <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-500" aria-hidden="true" />
-                                        <p>
-                                            {statusText.error}{' '}
-                                            <a href={`mailto:${email}`} className="font-semibold text-gold-text underline underline-offset-4">
-                                                {email}
-                                            </a>
-                                        </p>
-                                    </div>
-                                )}
-                            </form>
                             )}
-                        </div>
-                    </Reveal>
+                        </form>
+                        )}
+                    </div>
 
-                    <Reveal delay={0.1} className="flex flex-col gap-6">
+                    <div data-info className="flex flex-col gap-6">
                         <div className="card p-6 md:p-8">
-                            <p className="flex items-center gap-2.5 text-sm font-medium text-text">
-                                <span aria-hidden="true" className="relative flex h-2.5 w-2.5">
-                                    <span className="absolute inset-0 rounded-full bg-emerald-500/40 blur-[3px]" />
-                                    <span className="relative h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                                </span>
-                                Available for freelance projects &amp; internships
-                            </p>
-
-                            <p className={`${labelClass} mt-8`}>Email</p>
+                            <p className={labelClass}>Email</p>
                             <div className="mt-2 flex flex-wrap items-center gap-3">
                                 <a
                                     href={`mailto:${email}`}
@@ -345,13 +593,13 @@ export default function ContactSection({ profile }) {
                                             href={social.href}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="group flex min-h-12 items-center gap-2.5 rounded-xl border border-line px-3.5 text-sm font-semibold text-text transition hover:border-gold hover:text-gold-text"
+                                            className="group flex min-h-12 items-center gap-2.5 rounded-xl border border-line px-3.5 text-sm font-semibold text-text transition hover:border-purple-bright hover:bg-surface hover:text-purple-text"
                                         >
                                             <span className="text-gold-text">
                                                 <BrandIcon name={social.key} />
                                             </span>
                                             {social.name}
-                                            <ArrowUpRight className="ml-auto h-4 w-4 text-muted transition group-hover:text-gold-text" aria-hidden="true" />
+                                            <ArrowUpRight className="ml-auto h-4 w-4 text-muted transition group-hover:text-purple-text" aria-hidden="true" />
                                         </a>
                                     </li>
                                 ))}
@@ -375,7 +623,17 @@ export default function ContactSection({ profile }) {
                                 </span>
                             </span>
                         </a>
-                    </Reveal>
+                    </div>
+                </div>
+            </div>
+            </div>
+            </div>
+            {/* Paper plane: a viewport-sized sticky canvas over the section (sticky works because the
+                section clips with overflow: clip, not hidden). Decorative, never takes input; off
+                for reduced motion, where the ink line is simply drawn and the pad shows a still plane. */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 motion-reduce:hidden">
+                <div ref={stageRef} className="sticky top-0 h-svh w-full">
+                    <MiniStage build={buildFlight} label="Paper plane" className="absolute inset-0" />
                 </div>
             </div>
         </section>
