@@ -55,7 +55,7 @@ export const experience = [
         date: 'Jul 2025 – Dec 2026',
         role: 'Vice Mayor & COO, now Chief Marketing Officer',
         org: 'Google Developer Groups on Campus - UIC',
-        logo: '/assets/images/gdglogo.png',
+        logo: '/assets/images/gdglogo.webp',
         short: 'GDGOC-UIC',
         points: [
             'Created programs, seminars and workshops for the 2025–2026 school year as Chief Operating Officer.',
@@ -71,7 +71,7 @@ export const experience = [
         date: '2023–2024',
         role: 'Club Mayor',
         org: 'Virtual Initiative for Building Engagement - UIC',
-        logo: '/assets/images/vibelogo.png',
+        logo: '/assets/images/vibelogo.webp',
         short: 'VIBE',
         points: [
             'Facilitated student development seminars and engagement activities.',
@@ -85,7 +85,7 @@ export const experience = [
         date: '2023–2024',
         role: 'Project Team Lead / Spearheader',
         org: 'NSTP-CWTS · College of Computer Studies',
-        logo: '/assets/images/ccslogo.png',
+        logo: '/assets/images/ccslogo.webp',
         short: 'CCS',
         points: [
             'Helped 4 clubs create their community extension projects.',

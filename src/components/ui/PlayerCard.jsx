@@ -100,13 +100,21 @@ export default function PlayerCard({ className = '' }) {
                     {/* Portrait */}
                     <div className="relative aspect-[4/4.6] overflow-hidden bg-surface">
                         {photoOk ? (
-                            <img
-                                ref={imgRef}
-                                src={card.photo}
-                                alt={card.photoAlt}
-                                className="h-full w-full object-cover object-top"
-                                onError={() => setPhotoOk(false)}
-                            />
+                            <>
+                                <img
+                                    ref={imgRef}
+                                    src={card.photo}
+                                    alt={card.photoAlt}
+                                    className="h-full w-full object-cover object-top [[data-theme=light]_&]:hidden"
+                                    onError={() => setPhotoOk(false)}
+                                />
+                                <img
+                                    src={card.photoLight}
+                                    alt={card.photoAlt}
+                                    className="hidden h-full w-full object-cover object-top [[data-theme=light]_&]:block"
+                                    onError={() => setPhotoOk(false)}
+                                />
+                            </>
                         ) : (
                             <div className="relative grid h-full w-full place-items-center" role="img" aria-label={card.photoAlt}>
                                 {/* Centre-court circle behind the initials */}

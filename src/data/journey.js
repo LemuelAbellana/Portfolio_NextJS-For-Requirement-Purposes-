@@ -33,10 +33,10 @@ export const journey = [
         caption: 'A DOST-SEI scholar, VIBE club mayor and NSTP-CWTS project lead.',
         photos: [
             // Placeholders: replace with your own year-1 photos (see the top of this file).
-            { src: a('dost-sei.jpg'), alt: 'DOST-SEI Scholar 2023 – 2027' },
-            { src: a('devfest2023.jpg'), alt: 'Google DevFest 2023' },
-            { src: a('vibe.png'), alt: 'Event lead: video editing with Adobe Premiere Pro' },
-            { src: a('ignacian.jpg'), alt: 'Ignacian Marian Leadership Training' },
+            { src: a('dost-sei.webp'), alt: 'DOST-SEI Scholar 2023 – 2027' },
+            { src: a('devfest2023.webp'), alt: 'Google DevFest 2023' },
+            { src: a('vibe.webp'), alt: 'Event lead: video editing with Adobe Premiere Pro' },
+            { src: a('ignacian.webp'), alt: 'Ignacian Marian Leadership Training' },
             { src: a('start.jpg'), alt: 'Member of DOST-START' },
         ],
     },
@@ -47,11 +47,11 @@ export const journey = [
         caption: 'Leading UIC’s development team, building systems for university offices.',
         photos: [
             // Placeholders: replace with your own year-2 photos.
-            { src: a('googleio.jpg'), alt: 'Google I/O Extended Davao 2025' },
-            { src: p('public-health.jpg'), alt: 'Publication materials for the UIC Public Health Research Forum 2024' },
-            { src: a('durianpy.jpg'), alt: 'AI engineering training with DurianPy Davao' },
-            { src: p('itsoip.png'), alt: 'IP Management System for ITSO at UIC' },
-            { src: p('dost.jpg'), alt: 'UIC DOST Scholar Management System' },
+            { src: a('googleio.webp'), alt: 'Google I/O Extended Davao 2025' },
+            { src: p('public-health.webp'), alt: 'Publication materials for the UIC Public Health Research Forum 2024' },
+            { src: a('durianpy.webp'), alt: 'AI engineering training with DurianPy Davao' },
+            { src: p('itsoip.webp'), alt: 'IP Management System for ITSO at UIC' },
+            { src: p('dost.webp'), alt: 'UIC DOST Scholar Management System' },
         ],
     },
     {
@@ -61,11 +61,11 @@ export const journey = [
         caption: 'GDGOC-UIC officer, NASA Space Apps 2025, and a startup at Marian TBI.',
         photos: [
             // Placeholders: replace with your own year-3 photos.
-            { src: a('nasa.jpeg'), alt: 'NASA Space Apps Challenge 2025' },
-            { src: a('slc.jpg'), alt: 'Top 100 Scholars Leadership Camp, Region XI' },
-            { src: p('ayoayo.jpg'), alt: 'Ayo-ayo AI Green Computing mobile app' },
+            { src: a('nasa.webp'), alt: 'NASA Space Apps Challenge 2025' },
+            { src: a('slc.webp'), alt: 'Top 100 Scholars Leadership Camp, Region XI' },
+            { src: p('ayoayo.webp'), alt: 'Ayo-ayo AI Green Computing mobile app' },
             { src: a('onsse.jpg'), alt: 'Member of ONSSE' },
-            { src: p('xmas.jpg'), alt: 'UIC Digital Christmas Tree' },
+            { src: p('xmas.webp'), alt: 'UIC Digital Christmas Tree' },
         ],
     },
     {
@@ -75,11 +75,11 @@ export const journey = [
         caption: 'Final year: leading system development for the student government.',
         photos: [
             // Placeholders: replace with your own year-4 photos.
-            { src: a('RSO.jpg'), alt: 'TESDA WorldSkills regional cybersecurity champion' },
-            { src: a('nast.jpg'), alt: 'NAST SCIENTEACH: Symposium for the Youth' },
-            { src: a('DSO.jpg'), alt: 'TESDA WorldSkills district cybersecurity champion' },
-            { src: p('valentine.jpg'), alt: 'UIC Valentine Wall' },
-            { src: p('clinicconnect.jpg'), alt: 'Clinic-Connect pediatric care PWA' },
+            { src: a('RSO.webp'), alt: 'TESDA WorldSkills regional cybersecurity champion' },
+            { src: a('nast.webp'), alt: 'NAST SCIENTEACH: Symposium for the Youth' },
+            { src: a('DSO.webp'), alt: 'TESDA WorldSkills district cybersecurity champion' },
+            { src: p('valentine.webp'), alt: 'UIC Valentine Wall' },
+            { src: p('clinicconnect.webp'), alt: 'Clinic-Connect pediatric care PWA' },
         ],
     },
 ];

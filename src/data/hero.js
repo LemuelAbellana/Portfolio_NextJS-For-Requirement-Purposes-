@@ -19,7 +19,8 @@ export const heroInfo = [
 // Trading-card-style portrait (PlayerCard) and the chat sidebar avatar (ChatSidebar).
 // Stat values are computed from projects.js / achievements.js — only labels live here.
 export const playerCard = {
-    photo: '/assets/images/gomz.jpg',
+    photo: '/assets/images/gomz-dark.webp',
+    photoLight: '/assets/images/gomz-light.webp',
     photoAlt: 'Portrait of Lemuel G. Abellana',
     initials: 'LA', // fallback when the photo can't load
     nickname: 'Gomz',

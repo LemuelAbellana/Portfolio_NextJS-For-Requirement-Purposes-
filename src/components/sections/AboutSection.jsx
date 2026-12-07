@@ -120,14 +120,24 @@ export default function AboutSection() {
                                         style={FACE}
                                     >
                                         {photoOk ? (
-                                            <img
-                                                src="/assets/images/gomz.jpg"
-                                                alt="Portrait of Lemuel G. Abellana"
-                                                className="h-full w-full object-cover"
-                                                loading="lazy"
-                                                decoding="async"
-                                                onError={() => setPhotoOk(false)}
-                                            />
+                                            <>
+                                                <img
+                                                    src="/assets/images/gomz-dark.webp"
+                                                    alt="Portrait of Lemuel G. Abellana"
+                                                    className="h-full w-full object-cover [[data-theme=light]_&]:hidden"
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                    onError={() => setPhotoOk(false)}
+                                                />
+                                                <img
+                                                    src="/assets/images/gomz-light.webp"
+                                                    alt="Portrait of Lemuel G. Abellana"
+                                                    className="hidden h-full w-full object-cover [[data-theme=light]_&]:block"
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                    onError={() => setPhotoOk(false)}
+                                                />
+                                            </>
                                         ) : (
                                             <div role="img" aria-label="Lemuel G. Abellana" className="grid h-full w-full place-items-center">
                                                 <span className="text-outline font-display text-[clamp(5rem,16vw,9rem)] leading-none">LGA</span>

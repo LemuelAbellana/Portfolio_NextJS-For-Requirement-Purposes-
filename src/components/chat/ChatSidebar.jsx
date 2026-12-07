@@ -21,8 +21,12 @@ function Avatar({ size = 36 }) {
             </span>
         );
     return (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={playerCard.photo} alt="" width={size} height={size} onError={() => setFailed(true)} className={`${cls} object-cover`} style={{ width: size, height: size }} />
+        <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={playerCard.photo} alt="" width={size} height={size} onError={() => setFailed(true)} className={`${cls} object-cover [[data-theme=light]_&]:hidden`} style={{ width: size, height: size }} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={playerCard.photoLight} alt="" width={size} height={size} onError={() => setFailed(true)} className={`${cls} hidden object-cover [[data-theme=light]_&]:inline`} style={{ width: size, height: size }} />
+        </>
     );
 }
 

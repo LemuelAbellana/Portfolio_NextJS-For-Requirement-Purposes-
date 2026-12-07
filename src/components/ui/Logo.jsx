@@ -1,5 +1,5 @@
 /**
- * LA monogram (Lemuel Abellana), redrawn from the original logolems.png: a slanted purple L and A
+ * LA monogram (Lemuel Abellana), redrawn from the original logolems.webp: a slanted purple L and A
  * with a gold growth arrow climbing through the A. One slant and stroke weight throughout.
  * Letters = `ink` (default var(--purple-bright), tuned per theme), arrow = `accent` (default var(--gold)).
  * Geometry source: /home/claude/logo-v3/build.py. Pass `title` when the logo stands alone.
