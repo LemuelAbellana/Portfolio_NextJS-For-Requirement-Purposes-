@@ -261,7 +261,7 @@ export default function AchievementsSection() {
             <div className="container-x">
                 <SectionHeader
                     id="achievements-title"
-                    number="05"
+                    number="04"
                     eyebrow="Recognition"
                     title="The trophy wall"
                     subtitle="Scholarships, championships and programs that sharpened how I build — and who I build with."

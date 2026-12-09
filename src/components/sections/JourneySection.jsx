@@ -269,7 +269,7 @@ export default function JourneySection() {
             }
         };
 
-        // Pin length in viewport heights: the fly-through, then an outro that hands off to Services.
+        // Pin length in viewport heights: the fly-through, then an outro that hands off to Achievements.
         const FLY = small ? 2.6 : 3;
         const OUTRO = small ? 0.75 : 0.85;
         const at = (f) => FLY + OUTRO * f; // timeline position f (0–1) of the way through the outro
@@ -282,9 +282,9 @@ export default function JourneySection() {
                     start: 'top top',
                     end: () => `+=${window.innerHeight * (FLY + OUTRO)}`,
                     pin: true,
-                    // Created after the first render and sits ABOVE the projects gallery pin
-                    // (refreshPriority 1), so it must refresh first: everything below depends on its spacing.
-                    refreshPriority: 2,
+                    // Sits BELOW the projects gallery pin (refreshPriority 2),
+                    // so refresh after ProjectsSection accounts for its pin spacing.
+                    refreshPriority: 1,
                     scrub: 1,
                 },
             });
@@ -314,7 +314,7 @@ export default function JourneySection() {
                     scale: 1,
                     opacity: 1,
                     ease: 'none',
-                    scrollTrigger: { trigger: pin, start: 'top bottom', end: 'top top', scrub: 1, refreshPriority: 2 },
+                    scrollTrigger: { trigger: pin, start: 'top bottom', end: 'top top', scrub: 1, refreshPriority: 1 },
                 }
             );
         }, pin);
@@ -375,7 +375,7 @@ export default function JourneySection() {
     const current = journey[active] ?? journey[0];
 
     return (
-        <section id="journey" className="section" aria-labelledby="journey-title">
+        <section id="journey" className="section" style={{ paddingBottom: 0 }} aria-labelledby="journey-title">
             <div className="container-x">
                 <SectionHeader id="journey-title" eyebrow={journeyIntro.eyebrow} title={journeyIntro.title} subtitle={journeyIntro.subtitle} />
             </div>
@@ -466,7 +466,7 @@ export default function JourneySection() {
                             </div>
                         </div>
 
-                        {/* OUTRO: the page colour closes over the stage, then a quiet hand-off to Services. */}
+                        {/* OUTRO: the page colour closes over the stage, then a quiet hand-off to Achievements. */}
                         <div ref={overlayRef} aria-hidden="true" className="pointer-events-none absolute inset-0 bg-bg opacity-0" />
                         <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center px-6">
                             <div ref={nextRef} className="flex flex-col items-center text-center opacity-0">
@@ -476,9 +476,9 @@ export default function JourneySection() {
                                     <span className="h-px w-8 bg-gold md:w-12" />
                                 </span>
                                 <p className="mt-5 font-display text-[clamp(2.5rem,7vw,6rem)] uppercase leading-[0.92] tracking-tight text-text">
-                                    What I can
+                                    The trophy
                                     <br />
-                                    <span className="text-gold-text">build for you</span>
+                                    <span className="text-gold-text">wall</span>
                                 </p>
                             </div>
                         </div>

@@ -398,11 +398,11 @@ export default function ServicesSection() {
         return () => mm.revert();
     }, []);
 
-    // Scene layer — "emerging from the dark". Lives on the section-level wrapper, the heading and a vignette,
-    // never on the rows / court (those belong to "the court rises" above), so the transforms don't fight.
-    // ENTER (section top 100% → 45%): eyebrow + number fade up, then the heading zooms out of a blur into place
-    // while the whole content wrapper rises to full size. EXIT (section bottom 45% → 0): the wrapper recedes and
-    // dims while a vignette closes in from the edges like a spotlight going down.
+    // Scene layer — "emerging from the dark". Lives on the section-level wrapper, the kicker and a vignette,
+    // never on the rows / court (those belong to "the court rises" above) or #services-title (owned by RevealText).
+    // ENTER (section top 100% → 45%): eyebrow + number fade up while the content wrapper gently rises into place
+    // without scaling (so inner ScrollTrigger measurements stay accurate). EXIT (section bottom 45% → 0): the
+    // wrapper recedes and dims while a vignette closes in from the edges like a spotlight going down.
     useLayoutEffect(() => {
         if (prefersReducedMotion()) return;
         const mm = gsap.matchMedia(root);
@@ -410,30 +410,15 @@ export default function ServicesSection() {
             const wrap = root.current.querySelector('[data-scene]');
             const title = root.current.querySelector('#services-title');
             const kicker = title?.previousElementSibling; // number + eyebrow row of SectionHeader
-            const k = desktop ? 1 : 0.5; // mobile: half the scale range, no blur
+            const k = desktop ? 1 : 0.5; // mobile: half the motion range
             const vh = () => window.innerHeight;
 
-            // Scale around the part of the wrapper that is actually on screen during each phase.
             const enter = gsap.timeline({
                 defaults: { ease: 'sine.out' },
                 scrollTrigger: { trigger: root.current, start: 'top bottom', end: 'top 45%', scrub: 0.8, invalidateOnRefresh: true },
             });
-            enter.fromTo(
-                wrap,
-                { scale: 1 - 0.08 * k, opacity: 0.35, transformOrigin: () => `50% ${vh() * 0.25}px` },
-                { scale: 1, opacity: 1, transformOrigin: () => `50% ${vh() * 0.25}px`, duration: 1 },
-                0
-            );
+            enter.fromTo(wrap, { y: 24 * k, opacity: 0.65 }, { y: 0, opacity: 1, duration: 1 }, 0);
             if (kicker) enter.fromTo(kicker, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55 }, 0.05);
-            if (title) {
-                const blur = (px) => (desktop ? { filter: `blur(${px}px)` } : {});
-                enter.fromTo(
-                    title,
-                    { scale: 1 + 0.35 * k, opacity: 0, letterSpacing: '0.06em', transformOrigin: '0% 50%', ...blur(12) },
-                    { scale: 1, opacity: 1, letterSpacing: '-0.025em', duration: 0.75, ease: 'power2.out', ...blur(0) },
-                    0.25
-                );
-            }
 
             const exit = gsap.timeline({
                 defaults: { ease: 'sine.in' },

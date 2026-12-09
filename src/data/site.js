@@ -18,7 +18,7 @@ export const formspreeId = '';
 export const resumeHref = '/download-cv';
 
 // Section ids on the home page, in scroll order.
-export const homeSections = ['home', 'about', 'journey', 'services', 'projects', 'experience', 'achievements', 'contact'];
+export const homeSections = ['home', 'about', 'services', 'projects', 'journey', 'achievements', 'experience', 'contact'];
 
 // Navbar links: real routes only (home-page sections are reached by scrolling).
 export const navLinks = [

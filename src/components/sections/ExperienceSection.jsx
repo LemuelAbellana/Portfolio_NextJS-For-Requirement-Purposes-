@@ -98,6 +98,18 @@ export default function ExperienceSection() {
                 });
             });
 
+            // SCENE EXIT — subtle opacity-only fade so lg:sticky stays intact.
+            gsap.fromTo(
+                section.querySelector('.container-x'),
+                { opacity: 1 },
+                {
+                    opacity: 0.35,
+                    ease: 'power1.in',
+                    immediateRender: false,
+                    scrollTrigger: { trigger: section, start: 'bottom 55%', end: 'bottom top', scrub: 0.8 },
+                },
+            );
+
             return () => {
                 splits.forEach((s) => s.isSplit && s.revert());
                 items.forEach((li) => delete li.dataset.lit);
@@ -111,7 +123,7 @@ export default function ExperienceSection() {
             <div className="container-x grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
                 {/* Sticky column: nothing above it (section, grid) is ever transformed. */}
                 <div className="lg:sticky lg:top-20 lg:self-start">
-                    <SectionHeader id="experience-title" number="04" eyebrow="Experience" title="Where I lead" />
+                    <SectionHeader id="experience-title" number="05" eyebrow="Experience" title="Where I lead" />
                     <p className="-mt-6 max-w-md text-muted md:text-lg">
                         Leading development for a university and a startup — plus the student leadership that taught me to ship with a team.
                     </p>

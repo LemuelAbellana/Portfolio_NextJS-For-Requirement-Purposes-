@@ -219,9 +219,9 @@ export default function ProjectsSection() {
                         start: 'top top',
                         end: () => `+=${distance()}`,
                         pin: true,
-                        // Created after the other sections' triggers (needs the horizontal re-render),
+                        // Created after the first render and sits ABOVE JourneySection (refreshPriority 1),
                         // so refresh it first or everything below miscalculates the pin spacing.
-                        refreshPriority: 1,
+                        refreshPriority: 2,
                         scrub: 0.6,
                         invalidateOnRefresh: true,
                         onUpdate: (self) => {
@@ -284,7 +284,7 @@ export default function ProjectsSection() {
                 gsap.fromTo(
                     stageRef.current,
                     { opacity: 1 },
-                    { opacity: 0.25, ease: 'power1.in', scrollTrigger: { trigger: el, start: 'bottom 45%', end: 'bottom top', scrub: 0.8 } }
+                    { opacity: 0.25, ease: 'power1.in', scrollTrigger: { trigger: el, start: 'bottom 70%', end: 'bottom 10%', scrub: 0.8 } }
                 );
             }
 

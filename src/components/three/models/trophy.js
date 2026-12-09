@@ -1,4 +1,4 @@
-// The gold trophy that flies through the Experience → Achievements bridge (TrophyBridge).
+// The gold trophy that flies through the Journey → Achievements bridge (TrophyBridge).
 // Plain module for MiniStage: build(THREE, scene, camera) → { object, update, dispose }.
 //
 // Everything is a pure function of state.progress (0..1, scrubbed by the bridge through MiniStage's

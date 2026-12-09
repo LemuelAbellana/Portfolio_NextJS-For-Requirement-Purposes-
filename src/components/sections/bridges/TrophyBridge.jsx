@@ -7,7 +7,7 @@ import buildTrophy from '@/components/three/models/trophy';
 import { achievements } from '@/data/achievements';
 
 /**
- * Experience → Achievements bridge: an award ceremony. A sticky stage (CSS sticky, no pin) scrubbed by
+ * Journey → Achievements bridge: an award ceremony. A sticky stage (CSS sticky, no pin) scrubbed by
  * one ScrollTrigger: the house curtains come up out of the dark and part from the centre as a spotlight
  * fades in; the gold trophy rises into it on a gentle spiral, catches a glint and a few sparks; behind
  * it a ring of the real award names (from src/data) turns with the scroll, and a tally counts
@@ -96,13 +96,15 @@ export default function TrophyBridge() {
             const late = { immediateRender: false };
             num.textContent = pad(0);
 
+            // House lights: the closed curtains come up out of the dark as the bridge rises into view.
+            gsap.fromTo(curtains, { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { trigger: root, start: 'top 80%', end: 'top top', scrub: 0.6, invalidateOnRefresh: true } });
+
             // Timeline units = progress (total duration 1).
             const tl = gsap.timeline({
                 scrollTrigger: { trigger: root, start: 'top top', end: 'bottom bottom', scrub: 0.8, invalidateOnRefresh: true },
             });
             tl.to(flight, { p: 1, duration: 1, ease: 'none', onUpdate: () => (pRef.current = flight.p) }, 0)
-                // House lights: the closed curtains come up out of the dark, then part from the centre…
-                .fromTo(curtains, { opacity: 0 }, { opacity: 1, duration: 0.08, ease: 'none' }, 0)
+                // Curtains part from the centre…
                 .fromTo(curtains, { scaleX: 1 }, { scaleX: rest, duration: 0.3, ease: 'power3.inOut' }, 0.06)
                 // …as the spotlight comes up on the stage.
                 .fromTo(light, { opacity: 0, scaleX: 0.55 }, { opacity: 1, scaleX: 1, duration: 0.26, ease: 'power2.inOut' }, 0.1)

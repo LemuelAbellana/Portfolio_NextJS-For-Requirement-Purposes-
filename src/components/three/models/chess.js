@@ -1,4 +1,4 @@
-// The chessboard flight of the Projects → Experience bridge (sections/bridges/LeadBridge.jsx).
+// The chessboard flight of the Achievements → Experience bridge (sections/bridges/LeadBridge.jsx).
 // Plain module for MiniStage: build(THREE, scene, camera) → { object, update, dispose }.
 //
 // The pose is a pure function of state.progress (0..1, scrubbed by the bridge's ScrollTrigger) plus a

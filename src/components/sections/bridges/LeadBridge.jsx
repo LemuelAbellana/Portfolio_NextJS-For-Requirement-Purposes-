@@ -6,7 +6,7 @@ import MiniStage from '@/components/three/MiniStage';
 import buildChess, { MOVES, moveAt } from '@/components/three/models/chess';
 
 /**
- * Projects → Experience bridge, in the language of a chessboard. A sticky stage (no pin): an 8×8
+ * Achievements → Experience bridge, in the language of a chessboard. A sticky stage (no pin): an 8×8
  * board rises tile by tile in a diagonal wave as a gold frame draws round it, the gold king glides
  * onto b1 and advances one square at a time along the diagonal (a notation readout keeps score),
  * then the camera tilts up off the board while the tiles fold away and fade into the page, handing
@@ -15,7 +15,7 @@ import buildChess, { MOVES, moveAt } from '@/components/three/models/chess';
  *
  * One scrubbed ScrollTrigger drives everything (fully reversible): it writes progress 0..1 into pRef
  * (read by MiniStage → models/chess.js, which owns the eased 3D choreography) and runs the DOM layers
- * on the same timeline. It starts while the bridge is still rising into view (top 70%) so the board
+ * on the same timeline. It starts while the bridge is still rising into view (top 50%) so the board
  * is already assembling when the stage sticks. Reduced motion: a one-screen block, board at rest
  * (progress 0.5: king on d3), copy and readout static.
  */
@@ -49,7 +49,7 @@ export default function LeadBridge() {
 
             const tl = gsap.timeline({
                 defaults: { ease: 'none' },
-                scrollTrigger: { trigger: el, start: 'top 70%', end: 'bottom bottom', scrub: 0.8, invalidateOnRefresh: true },
+                scrollTrigger: { trigger: el, start: 'top 50%', end: 'bottom bottom', scrub: 0.8, invalidateOnRefresh: true },
             });
             // The 3D board + king (eases live in the model) and the notation readout that follows it.
             tl.to(
