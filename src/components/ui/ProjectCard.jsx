@@ -118,7 +118,7 @@ export function useFollowChip() {
 }
 
 /** The chip itself (decorative: the trigger it sits in carries the accessible name). */
-export function FollowChip({ ref, label = 'View case study' }) {
+export function FollowChip({ ref, label = 'View project' }) {
     return (
         <span
             ref={ref}
@@ -187,7 +187,7 @@ export default function ProjectCard({ project, onOpen, index }) {
                         aria-haspopup="dialog"
                         className="cursor-pointer text-left uppercase transition-colors group-hover:text-gold-text focus-visible:outline-none! after:absolute after:inset-[-0.5rem] after:cursor-pointer after:rounded-[1.25rem] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-gold"
                     >
-                        <span className="sr-only">Open case study: </span>
+                        <span className="sr-only">View project: </span>
                         {project.name}
                     </button>
                 </h2>

@@ -27,7 +27,7 @@ function Media({ project, onOpen, horizontal }) {
             {...handlers}
             onClick={() => onOpen(project)}
             aria-haspopup="dialog"
-            aria-label={`Open case study: ${project.name}`}
+            aria-label={`View project: ${project.name}`}
             className={`group/media relative block w-full cursor-pointer overflow-hidden rounded-2xl border border-line bg-elev focus-visible:outline-none! after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-2xl focus-visible:after:shadow-[inset_0_0_0_3px_var(--ring)] ${
                 horizontal ? 'h-[min(60vh,580px)]' : 'aspect-[16/10]'
             }`}
@@ -105,7 +105,7 @@ function Panel({ project, index, horizontal, onOpen }) {
                         aria-haspopup="dialog"
                         className="group/cta inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-gold px-5 text-sm font-semibold text-on-gold transition hover:brightness-110"
                     >
-                        Case study
+                        View project
                         <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover/cta:rotate-45 motion-reduce:transition-none" aria-hidden="true" />
                         <span className="sr-only"> for {project.name}</span>
                     </button>

@@ -163,7 +163,7 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
                     exit={{ opacity: 0 }}
                     transition={{ duration: reduce ? 0 : 0.25 }}
                 >
-                    <button type="button" tabIndex={-1} aria-label="Close case study" className="absolute inset-0 cursor-default bg-bg/80 backdrop-blur-md" onClick={onClose} />
+                    <button type="button" tabIndex={-1} aria-label="Close project details" className="absolute inset-0 cursor-default bg-bg/80 backdrop-blur-md" onClick={onClose} />
 
                     <motion.div
                         ref={dialogRef}
@@ -179,7 +179,7 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
                         {/* Sticky bar: counter, prev/next, close. */}
                         <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-3 md:px-6">
                             <p className="mr-auto truncate font-mono text-[0.7rem] uppercase tracking-[0.24em] text-muted">
-                                Case study{counter && <span className="text-purple-text"> · {counter}</span>}
+                                Project details{counter && <span className="text-purple-text"> · {counter}</span>}
                             </p>
                             {hasNav && (
                                 <>
@@ -192,7 +192,7 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
                                     <span aria-hidden="true" className="mx-1 h-6 w-px bg-line" />
                                 </>
                             )}
-                            <button ref={closeRef} type="button" onClick={onClose} aria-label="Close case study" className={closeBtn}>
+                            <button ref={closeRef} type="button" onClick={onClose} aria-label="Close project details" className={closeBtn}>
                                 <X className="h-5 w-5" aria-hidden="true" />
                             </button>
                         </div>
