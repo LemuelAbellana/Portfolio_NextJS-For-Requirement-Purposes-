@@ -27,17 +27,17 @@ export default function HomePage() {
                     {/* Hero → About bridge + the fixed 3D logo canvas that flies between them. */}
                     <ModelFlight />
                     <AboutSection />
-                    <JourneySection />
                     <ServicesSection />
                     {/* Services → Projects: the laptop flies in and the view dives into its screen. */}
                     <LaptopBridge />
                     <ProjectsSection />
-                    {/* Projects → Experience: a chessboard assembles and the king moves across it. */}
-                    <LeadBridge />
-                    <ExperienceSection />
-                    {/* Experience → Achievements: the trophy rises into a spotlight and lifts away. */}
+                    <JourneySection />
+                    {/* The trophy rises into a spotlight and lifts away into Achievements. */}
                     <TrophyBridge />
                     <AchievementsSection />
+                    {/* A chessboard assembles and the king moves across it into Experience. */}
+                    <LeadBridge />
+                    <ExperienceSection />
                     <ContactSection profile={profile} />
                 </main>
                 <Footer links={navLinks} profile={profile} />
