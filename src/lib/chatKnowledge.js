@@ -213,6 +213,7 @@ const PROJECT_ALIASES = {
     'Personal Portfolio Website': 'old portfolio, previous portfolio, svelte portfolio, personal portfolio',
     'NASA Data Weather Forecast App': 'weather app, weather forecast, nasa app, nasa data, hiker, hiking',
     'Book-It-Now': 'book it now, ictdu',
+    Guilds: 'guilds, osad, club fair, club requirements',
 };
 const GENERIC = new Set(
     'system management app application page landing website site uic data green computing materials forum public health personal portfolio digital tree wall game guide house book research dost scholar nasa connect weather forecast'.split(' '),

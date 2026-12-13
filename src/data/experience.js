@@ -48,7 +48,10 @@ export const experience = [
         short: 'USG',
         org: 'University Student Government · UIC',
         logo: null,
-        points: ['Chosen to lead system development for the University Student Government.'],
+        points: [
+            'Chosen to lead system development for the University Student Government.',
+            'Developed Guilds, a centralized system for OSAD Club Fair and Club Requirements management.',
+        ],
     },
     {
         kind: 'Leadership',

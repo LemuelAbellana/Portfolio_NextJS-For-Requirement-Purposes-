@@ -214,4 +214,17 @@ export const projects = [
         live: null,
         github: null,
     },
+    {
+        name: 'Guilds',
+        image: null,
+        description: 'A centralized system developed under the UIC University Student Government for OSAD Club Fair and Club Requirements management.',
+        tags: ['Web System', 'OSAD', 'Club Management'],
+        role: 'Head of System Development',
+        features: ['OSAD Club Fair coordination', 'Club requirements submission and tracking', 'Centralized club management workflow'],
+        outcome: 'Centralized OSAD Club Fair and club requirements management for student organizations.',
+        category: 'Web',
+        featured: false,
+        live: null,
+        github: null,
+    },
 ];
