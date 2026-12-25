@@ -45,7 +45,7 @@ export const projects = [
         outcome: 'Supports a more organized and efficient IP filing process at the University of the Immaculate Conception (UIC).',
         category: 'Web',
         featured: true,
-        live: null,
+        live: 'https://itso.uic.edu.ph',
         github: null,
     },
     {
@@ -58,7 +58,7 @@ export const projects = [
         outcome: 'Supports compliance work and helps organizers handle research activities more efficiently.',
         category: 'Web',
         featured: false,
-        live: null,
+        live: 'https://rpic.uic.edu.ph',
         github: null,
     },
     {
