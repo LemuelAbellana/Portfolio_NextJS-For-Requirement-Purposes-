@@ -11,7 +11,7 @@ import { projects } from '@/data/projects';
 const facts = [
     { value: '2+ yrs', label: 'Lead Software Engineer, University of the Immaculate Conception' },
     { value: String(projects.length), label: 'Projects across web, mobile & design' },
-    { value: 'DOST-SEI', label: 'Scholar, 2023–2027' },
+    { value: 'DOST-SEI', label: 'Scholarship awardee' },
     { value: 'Remote', label: 'Friendly — based in Davao City', tone: 'purple' },
 ];
 

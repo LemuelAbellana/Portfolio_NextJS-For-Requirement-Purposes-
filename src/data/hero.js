@@ -34,14 +34,13 @@ export const playerCard = {
         base: 'Based in',
     },
     baseValue: 'Davao, PH',
+    offer: 'Web systems, mobile apps & AI automations', // line under the title on /card and the printed NFC card
 };
 
 // Static credentials line at the bottom of the hero (separated by gold ✦).
 export const credentials = [
     'Lead Developer @ University of the Immaculate Conception',
-    'DOST-SEI Scholar',
     'NASA Space Apps 2025',
-    'GDG on Campus UIC',
     'TESDA Regional Cybersecurity Champion',
     'RAG Developer',
 ];

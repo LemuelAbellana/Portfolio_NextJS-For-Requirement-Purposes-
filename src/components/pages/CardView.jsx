@@ -10,7 +10,7 @@ import Logo, { LOGO_ACCENT_D, LOGO_INK_D } from '@/components/ui/Logo';
 import { gsap, prefersReducedMotion } from '@/lib/gsap';
 import { qrMatrix, qrSvgPath } from '@/lib/qr';
 import { navLinks, siteUrl } from '@/data/site';
-import { credentials, playerCard } from '@/data/hero';
+import { playerCard } from '@/data/hero';
 
 const SOCIALS = [
     ['LinkedIn', 'linkedin'],
@@ -166,7 +166,6 @@ export default function CardView({ profile }) {
     const [first, ...rest] = profile.name.split(' ');
     const lastName = rest.pop();
     const phone = profile.phone ? intlPhone(profile.phone) : '';
-    const credential = credentials?.[0];
 
     useEffect(() => {
         setNfc('NDEFReader' in window);
@@ -322,7 +321,7 @@ export default function CardView({ profile }) {
                                                             <span className="block text-gold-text">{lastName}</span>
                                                         </p>
                                                         <p className="mt-4 text-sm font-semibold text-text">{profile.title}</p>
-                                                        {credential && <p className="mt-1 text-xs leading-relaxed text-muted">{credential}</p>}
+                                                        <p className="mt-1 text-xs leading-relaxed text-muted">{playerCard.offer}</p>
                                                         <div className="trim-thin mt-5" />
                                                         <div className="mt-4 flex items-center justify-between font-mono text-[0.65rem] uppercase tracking-[0.24em]">
                                                             <span className="inline-flex items-center gap-2 text-gold-text">
