@@ -53,7 +53,7 @@ export const projects = [
         image: 'rpic.webp',
         description: 'An installable web app (PWA) for RPIC to schedule research defenses, store documents and manage seminar and publication details.',
         tags: ['PWA', 'MySQL', 'PAASCU Support'],
-        role: 'Backend and Database Developer',
+        role: 'Full-Stack Developer',
         features: ['Research defense scheduling', 'Storage for research documents', 'Seminar and publication information'],
         outcome: 'Supports compliance work and helps organizers handle research activities more efficiently.',
         category: 'Web',
@@ -131,7 +131,7 @@ export const projects = [
         image: 'xmas2026.webp',
         description: 'A 3D Christmas website where UIC students can thank someone, look back on the year and set a goal for the next one. No account or app needed.',
         tags: ['Next.js', 'React', 'three.js', 'TypeScript', 'PostgreSQL', 'Community'],
-        role: 'Co-Developer',
+        role: 'Full-Stack Developer',
         approach: [
             'I built the first version, the UIC Digital Christmas Tree, in 2025 with Laravel, Livewire and MySQL.',
             'For 2026, I helped build a new 3D version with different tools, together with Google Developer Groups on Campus UIC and the University Student Government.',
