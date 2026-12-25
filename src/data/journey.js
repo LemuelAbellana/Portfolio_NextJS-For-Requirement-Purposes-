@@ -37,7 +37,7 @@ export const journey = [
             { src: a('devfest2023.webp'), alt: 'Google DevFest 2023' },
             { src: a('vibe.webp'), alt: 'Event lead: video editing with Adobe Premiere Pro' },
             { src: a('ignacian.webp'), alt: 'Ignacian Marian Leadership Training' },
-            { src: a('start.jpg'), alt: 'Member of DOST-START' },
+            { src: a('start.webp'), alt: 'Member of DOST-START' },
         ],
     },
     {
@@ -64,7 +64,7 @@ export const journey = [
             { src: a('nasa.webp'), alt: 'NASA Space Apps Challenge 2025' },
             { src: a('slc.webp'), alt: 'Top 100 Scholars Leadership Camp, Region XI' },
             { src: p('ayoayo.webp'), alt: 'Ayo-ayo AI Green Computing mobile app' },
-            { src: a('onsse.jpg'), alt: 'Member of ONSSE' },
+            { src: a('onsse.webp'), alt: 'Member of ONSSE' },
             { src: p('xmas.webp'), alt: 'UIC Digital Christmas Tree' },
         ],
     },
@@ -79,7 +79,7 @@ export const journey = [
             { src: a('nast.webp'), alt: 'NAST SCIENTEACH: Symposium for the Youth' },
             { src: a('DSO.webp'), alt: 'TESDA WorldSkills district cybersecurity champion' },
             { src: p('valentine.webp'), alt: 'UIC Valentine Wall' },
-            { src: p('clinicconnect.webp'), alt: 'Clinic-Connect pediatric care PWA' },
+            { src: p('xmas2026.webp'), alt: 'UIC Christmas Tree 2026' },
         ],
     },
 ];

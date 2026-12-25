@@ -366,7 +366,7 @@ export default function ProjectsSection() {
 
                 <div className="mt-6 gap-10 md:flex md:items-start md:justify-between">
                     <p data-head-sub className="max-w-2xl text-base text-muted md:text-lg">
-                        Real systems in daily use: workflow platforms for university offices, healthcare booking, and AI-powered mobile apps.
+                        Real systems in daily use: workflow platforms for university offices, a research-backed chatbot, community websites, and AI-powered mobile apps.
                     </p>
                     <p data-head-sub className="mt-4 shrink-0 font-mono text-xs uppercase tracking-[0.22em] text-muted md:mt-1">
                         <span className="text-gold-text">{pad(featured.length)}</span> featured · {projects.length} in the archive

@@ -51,14 +51,14 @@ export const achievements = [
         category: 'Organizations',
         description:
             'Active in the Organization of the Nation’s Scholars for Science and Education, joining scholar-led programs that promote academic excellence, peer development and community involvement.',
-        image: '/assets/images/achievements/onsse.jpg',
+        image: '/assets/images/achievements/onsse.webp',
     },
     {
         title: 'Member — DOST-START',
         category: 'Organizations',
         description:
             'Contributed to DOST Scholars Transforming Advancement and Research for Technology initiatives that encourage innovation, collaboration and research-driven student leadership.',
-        image: '/assets/images/achievements/start.jpg',
+        image: '/assets/images/achievements/start.webp',
     },
     {
         title: 'Google I/O Extended Davao 2025',

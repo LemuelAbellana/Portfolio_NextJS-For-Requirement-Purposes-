@@ -197,6 +197,7 @@ const SERVICE_KEYS = {
 };
 
 const PROJECT_ALIASES = {
+    'LUSOG: Evidence-Based Functional Foods Chatbot': 'functional foods, functional food, food chatbot, capstone, malunggay, ampalaya',
     'IP Management System': 'ip management, ip system, itso, intellectual property',
     'RPIC Research Management': 'research management, research defense, paascu',
     'UIC DOST Scholar Management System': 'scholar management, dost system, scholar system, scholarship management',
@@ -204,11 +205,13 @@ const PROJECT_ALIASES = {
     'Guide to Loratadine (Allerta)': 'alerta',
     NeuroZen: 'neuro zen, stress management, wellness app',
     'TUN-AN Landing Page': 'tun an',
+    'Daily Grind Barbershop': 'daily grind, barber, barber shop, first client',
     'Clinic-Connect': 'pediatric, clinic app',
+    'UIC Christmas Tree 2026': 'xmas, christmas tree 2026, 2026 christmas, 3d christmas, snow globe, time capsule',
     'Ayo-ayo AI Green Computing': 'ayo ayo, e waste, ewaste, green computing',
     'Public Health Research Forum Materials': 'public health, research forum, publication design, publication materials',
     'House Rental System': 'house rental, tenant',
-    'UIC Digital Christmas Tree': 'xmas, christmas tree',
+    'UIC Digital Christmas Tree': 'xmas, digital christmas, christmas tree 2025, 2025 christmas',
     'UIC Valentine Wall': 'valentine wall',
     'Personal Portfolio Website': 'old portfolio, previous portfolio, svelte portfolio, personal portfolio',
     'NASA Data Weather Forecast App': 'weather app, weather forecast, nasa app, nasa data, hiker, hiking',
@@ -216,7 +219,7 @@ const PROJECT_ALIASES = {
     Guilds: 'guilds, osad, club fair, club requirements',
 };
 const GENERIC = new Set(
-    'system management app application page landing website site uic data green computing materials forum public health personal portfolio digital tree wall game guide house book research dost scholar nasa connect weather forecast'.split(' '),
+    'system management app application page landing website site uic data green computing materials forum public health personal portfolio digital tree wall game guide house book research dost scholar nasa connect weather forecast evidence based functional foods chatbot 2026 daily'.split(' '),
 );
 
 const ACH_KEYS = [

@@ -34,6 +34,7 @@ const single = [
 const convos = [
     ['What services does he offer?', 'the second one'],
     ['Tell me about Clinic-Connect', 'tell me more'],
+    ['Tell me about the UIC Christmas Tree 2026', 'tell me more'],
     ['Show me his featured projects', 'what else'],
     ['what is the book it now project', 'what was his role in it?'],
 ];
