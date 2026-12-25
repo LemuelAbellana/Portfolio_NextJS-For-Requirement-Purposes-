@@ -1,7 +1,7 @@
 // Site-wide settings. Edit these instead of touching components.
 
 // Public URL used for SEO / Open Graph tags. Change after you deploy.
-export const siteUrl = 'https://lemuel-abellana.vercel.app';
+export const siteUrl = 'https://lemuel.abellana.dev';
 
 // CONTACT FORM DELIVERY
 // While `formspreeId` is empty (default), the contact form sends through FormSubmit
