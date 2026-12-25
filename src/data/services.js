@@ -10,7 +10,7 @@ export const servicesIntro = {
     eyebrow: 'Services',
     title: 'What I can build for you',
     subtitle:
-        'Bring me the problem: slow manual work, a messy spreadsheet, an app idea you can’t stop thinking about. I turn it into reliable software your team and customers actually enjoy using.',
+        'Bring me the problem: slow manual work, a messy spreadsheet, an app idea you can’t stop thinking about. I turn it into a working system that makes the day easier for your team and your customers.',
 };
 
 export const services = [

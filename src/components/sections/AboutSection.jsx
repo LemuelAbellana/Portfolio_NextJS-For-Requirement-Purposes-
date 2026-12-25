@@ -155,10 +155,10 @@ export default function AboutSection() {
                     {/* Copy */}
                     <div className="lg:col-span-7">
                         <p data-about-statement className="text-3xl font-semibold leading-[1.18] tracking-tight text-text md:text-4xl lg:text-[2.6rem]">
-                            I&rsquo;m Lemuel — I lead development at the University of the Immaculate Conception and a startup, turning messy processes into <span className="text-gold-text">software people actually like using.</span>
+                            I&rsquo;m Lemuel. I find what&rsquo;s slowing your team down, then build <span className="text-gold-text">software that gives them their time back.</span>
                         </p>
                         <p className="mt-8 max-w-2xl text-base leading-relaxed text-muted md:text-lg">
-                            My team builds the systems university offices run on, and at Marian TBI I own our startup&rsquo;s product from architecture to deployment. Whether it&rsquo;s a web app, a mobile app or an AI chatbot, I keep scope clear, ship in small steps and hand over code your team can maintain.
+                            I lead the team behind systems used by offices at the University of the Immaculate Conception, and I&rsquo;m the lead developer of our startup at Marian TBI, a startup incubator. On your project, we agree on what gets built before I start. I work in small steps so you can give feedback early, then hand over clear documentation and walk your team through the software so they can use and maintain it.
                         </p>
 
                         <dl className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line">
