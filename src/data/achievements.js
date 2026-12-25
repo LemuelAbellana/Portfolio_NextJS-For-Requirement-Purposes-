@@ -3,7 +3,7 @@
 // Optional: date: 'Oct 2025' — shown next to the category in the image viewer when set.
 export const achievements = [
     {
-        title: 'DOST-SEI Scholar 2023 – 2027',
+        title: 'DOST-SEI Scholarship',
         category: 'Awards',
         description:
             'Awarded the DOST-SEI scholarship for academic excellence, supporting my Information Technology education and long-term growth in technology and innovation.',

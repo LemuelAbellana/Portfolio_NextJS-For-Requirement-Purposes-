@@ -40,8 +40,8 @@ const featured = projects.filter((p) => p.featured);
 const svc = (id, re) => services.find((s) => s.id === id) || services.find((s) => re.test(s.title));
 const aiService = svc('ai-chatbots', /chatbot|rag/i);
 const autoService = svc('automation', /automation/i);
-const scholarship = achievements.find((a) => /dost-sei/i.test(a.title));
-const field = /information technology/i.test(scholarship?.description || '') ? 'Information Technology' : '';
+// The site leads with his work, so the study details live only here (used when a visitor asks). Update after graduation.
+const EDUCATION = `Information Technology student at the ${UNI} (UIC) in Davao City, in his final year (2026–27) and on a DOST-SEI scholarship (2023–2027)`;
 const socials = [
     ['LinkedIn', profile.linkedin],
     ['GitHub', profile.github],
@@ -75,7 +75,7 @@ export function buildSystemPrompt() {
         'FACTS',
         `Profile: ${NAME}, nickname ${NICK}. ${profile.title}. In his words: "${profile.tagline}" Aspiring: ${info('Aspiring')}.`,
         `Location: ${CITY} (time zone ${TZ}). ${availability}. Works: ${info('Works')}.`,
-        `Education: ${field ? `${field} student` : 'Student'} at the ${UNI} (UIC), Davao City; ${scholarship?.title || ''}. School years: ${journey.map((j) => `${j.range}: ${j.caption}`).join(' ')}`,
+        `Education: ${EDUCATION}. Career timeline: ${journey.map((j) => `${j.range}: ${third(j.caption)}`).join(' ')}`,
         `Contact: form /#contact; email ${profile.email}; ${socials.map(([n, u]) => `${n} ${u}`).join('; ')}; CV ${CV}. Contact form options: ${[...services.map((s) => s.title), ...otherInquiries].join(', ')}.`,
         `Highlights: ${credentials.join('; ')}.`,
         'Services:',
@@ -515,10 +515,7 @@ function locationAnswer() {
 }
 
 function educationAnswer() {
-    const ranges = journey.map((j) => j.range);
-    return result(
-        `${FIRST} is ${field ? `an ${field} student` : 'a student'} at the ${UNI} (UIC) in Davao City${scholarship ? `, studying as a ${scholarship.title.replace(/\s+\d{4}.*$/, '')} (${scholarship.title.match(/\d{4}.*$/)?.[0] || ''})` : ''}. The site’s journey section follows his years there (${ranges[0]} to ${ranges[ranges.length - 1]}):\n${bullets(journey.map((j) => `${j.label}: ${j.caption}`))}`,
-    );
+    return result(`${FIRST} is an ${EDUCATION}. Alongside his studies he works as a developer; see his roles at /leadership.`);
 }
 
 function aiAnswer() {

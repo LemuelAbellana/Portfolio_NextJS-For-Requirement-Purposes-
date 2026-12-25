@@ -460,7 +460,7 @@ export default function JourneySection() {
                                         className={`absolute top-0 font-mono text-[0.6rem] uppercase tracking-[0.2em] transition-colors duration-300 ${k === 0 ? '' : '-translate-x-1/2'} ${k === active ? 'text-gold-text' : 'text-muted'}`}
                                         style={{ left: `${(t * 100).toFixed(2)}%` }}
                                     >
-                                        Year {k + 1}
+                                        {journey[k].range}
                                     </span>
                                 ))}
                             </div>
