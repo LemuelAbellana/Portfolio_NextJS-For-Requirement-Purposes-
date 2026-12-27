@@ -68,7 +68,8 @@ export const journey = [
         year: 4,
         label: 'Startup and clients',
         range: '2026',
-        caption: 'Became lead developer of a startup at Marian TBI and built my first client website.',
+        // \u2060 (invisible) keeps the name on one line.
+        caption: 'Became lead developer of TUN-\u2060AN, my startup at Marian TBI, and built my first client website.',
         photos: [
             { src: j('daily-grind.webp'), label: 'My first client website', alt: 'Daily Grind Barbershop website' },
             { src: j('tun-an.webp'), label: 'TUN-AN, my startup', alt: 'Landing page of TUN-AN, the startup I lead development for at Marian TBI' },

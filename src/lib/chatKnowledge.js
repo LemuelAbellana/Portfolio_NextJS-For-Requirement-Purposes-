@@ -79,12 +79,12 @@ export function buildSystemPrompt() {
         `Contact: form /#contact; email ${profile.email}; ${socials.map(([n, u]) => `${n} ${u}`).join('; ')}; CV ${CV}. Contact form options: ${[...services.map((s) => s.title), ...otherInquiries].join(', ')}.`,
         `Highlights: ${credentials.join('; ')}.`,
         'Services:',
-        ...services.map((s) => `- ${s.title}: ${s.pitch} Deliverables: ${s.outcomes.join('; ')}. Stack: ${s.stack.join(', ')}. Proof: ${s.proof}`),
+        ...services.map((s) => `- ${s.title}: ${s.pitch} Deliverables: ${s.outcomes.join('; ')}. Stack: ${s.stack.join(', ')}. Proof: ${third(s.proof)}`),
         `Process: ${workProcess.map((p) => `${p.step} ${p.title}: ${p.text}`).join(' ')}`,
         `Projects (${projects.length}; all at /projects):`,
         ...projects.map(
             (p) =>
-                `- ${p.name}${p.featured ? ' (featured)' : ''} [${p.category}; ${p.tags.join(', ')}] role: ${p.role}. ${p.description} Features: ${p.features.join('; ')}. Outcome: ${p.outcome}${p.live ? ` Live: ${p.live}` : ''}${p.github ? ` Code: ${p.github}` : ''}`,
+                `- ${p.name}${p.featured ? ' (featured)' : ''} [${p.category}; ${p.tags.join(', ')}] role: ${p.role}. ${third(p.description)} Features: ${p.features.join('; ')}. Outcome: ${p.outcome}${p.live ? ` Live: ${p.live}` : ''}${p.github ? ` Code: ${p.github}` : ''}`,
         ),
         'Experience and leadership (/leadership):',
         ...experience.map((e) => `- ${e.date}: ${e.role}, ${e.org} [${e.kind}]. ${e.points.join(' ')}`),
@@ -241,7 +241,7 @@ const ACH_KEYS = [
 ].map(([re, spec]) => [re, parseKeys(spec)]);
 
 const ORG_KEYS = {
-    'Marian TBI': 'marian, tbi, incubator, incubatee, startup, start up',
+    'TUN-AN': 'tun an, marian, tbi, incubator, incubatee, startup, start up',
     [UNI]: 'lead software engineer, development team, uic job',
     USG: 'usg, student government, system development',
     GDGOC: 'gdg, gdgoc, google developer, developer group, gdsc, vice mayor, coo, cmo',
@@ -358,14 +358,14 @@ function matchCategory(a) {
 /* ------------------------------------------------------------ answers */
 
 const result = (text, extra = {}) => ({ text, entity: null, items: [], more: null, ...extra });
-const projectLine = (p) => `${p.name} — ${short(p.description)}`;
+const projectLine = (p) => `${p.name} — ${third(short(p.description))}`;
 const projLinks = (p) => [p.live && `Live: ${p.live}`, p.github && `Code: ${p.github}`].filter(Boolean).join(' ');
 
 function projectDetail(p) {
     const job = experience.find((e) => e.kind === 'Work' && p.name.toLowerCase().startsWith(e.org.split(' · ')[0].toLowerCase()));
     const text = [
-        `${p.name} (${p.category}) — ${p.description.length > 200 ? short(p.description, 200) : p.description}`,
-        `${FIRST}’s role: ${p.role}${job ? ` (he was ${job.role}, ${job.date})` : ''}. Tags: ${p.tags.join(', ')}.`,
+        `${p.name} (${p.category}) — ${third(p.description.length > 200 ? short(p.description, 200) : p.description)}`,
+        `${FIRST}’s role: ${p.role}${job ? ` (he ${/Present/.test(job.date) ? 'is' : 'was'} ${job.role}, ${job.date})` : ''}. Tags: ${p.tags.join(', ')}.`,
         projLinks(p),
         `Say “tell me more” for its features, or browse all work at /projects.`,
     ]
@@ -399,7 +399,7 @@ function allProjects() {
 }
 
 function serviceDetail(s) {
-    const text = `${s.title}: ${s.pitch}\n${bullets(s.outcomes)}\nStack: ${s.stack.join(', ')}. ${s.proof} Pricing depends on scope — describe your project at /#contact.`;
+    const text = `${s.title}: ${s.pitch}\n${bullets(s.outcomes)}\nStack: ${s.stack.join(', ')}. ${third(s.proof)} Pricing depends on scope — describe your project at /#contact.`;
     const related = projects.filter((p) => s.stack.some((t) => p.tags.includes(t)) || (s.id === 'mobile-apps' && p.category === 'Mobile') || (s.id === 'websites' && /landing/i.test(p.name)));
     return result(text, {
         entity: { kind: 'service', ref: s },

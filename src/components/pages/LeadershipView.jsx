@@ -74,7 +74,7 @@ export default function LeadershipView({ profile }) {
                             </span>
                         </div>
                         <p data-head className="mt-6 max-w-2xl text-muted md:text-lg">
-                            Every team I&apos;ve led or built with — from university systems and a startup to student organizations and community workshops.
+                            Every team I&apos;ve led or built with — from university systems and my startup, TUN-&#8288;AN, to student organizations and community workshops.
                         </p>
                     </header>
 

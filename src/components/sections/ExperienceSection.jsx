@@ -131,7 +131,7 @@ export default function ExperienceSection() {
                 <div className="lg:sticky lg:top-20 lg:self-start">
                     <SectionHeader id="experience-title" number="05" eyebrow="Experience" title="Where I lead" />
                     <p className="-mt-6 max-w-md text-muted md:text-lg">
-                        Leading development for a university and a startup — plus the student leadership that taught me to ship with a team.
+                        Leading development for a university and my startup, TUN-&#8288;AN — plus the student leadership that taught me to ship with a team.
                     </p>
 
                     {/* Rolling readout (lg only): big counter + the organisation of the role being read. Decorative — the list holds the content. */}

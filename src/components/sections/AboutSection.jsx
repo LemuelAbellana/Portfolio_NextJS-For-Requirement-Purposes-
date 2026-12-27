@@ -23,7 +23,7 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 // Live CLI session in the About terminal. Keep it honest: everything comes from src/data.
 // Module-level so the Terminal's step list is built once.
 const terminalScript = [
-    { cmd: 'whoami', out: [{ text: profile.name, tone: 'gold' }, profile.title, { text: 'leads: University of the Immaculate Conception dev team · Marian TBI startup', tone: 'muted' }] },
+    { cmd: 'whoami', out: [{ text: profile.name, tone: 'gold' }, profile.title, { text: 'leads: University of the Immaculate Conception dev team · TUN-AN (startup)', tone: 'muted' }] },
     { cmd: 'cat stack.txt', out: ['Next.js · Laravel · Flutter · Rust · n8n'] },
     { cmd: 'ls projects | head -n 5', out: projects.slice(0, 5).map((p) => slug(p.name)) },
     { cmd: 'echo $STATUS', out: [{ text: 'available for projects', tone: 'gold' }] },
@@ -159,7 +159,7 @@ export default function AboutSection() {
                             I&rsquo;m Lemuel. I find what&rsquo;s slowing your team down, then build <span className="text-gold-text">software that gives them their time back.</span>
                         </p>
                         <p className="mt-8 max-w-2xl text-base leading-relaxed text-muted md:text-lg">
-                            I lead the team behind systems used by offices at the University of the Immaculate Conception, and I&rsquo;m the lead developer of our startup at Marian TBI, a startup incubator. On your project, we agree on what gets built before I start. I work in small steps so you can give feedback early, then hand over clear documentation and walk your team through the software so they can use and maintain it.
+                            I lead the team behind systems used by offices at the University of the Immaculate Conception, and I&rsquo;m the lead developer of TUN-&#8288;AN, our startup at Marian TBI, a startup incubator. On your project, we agree on what gets built before I start. I work in small steps so you can give feedback early, then hand over clear documentation and walk your team through the software so they can use and maintain it.
                         </p>
 
                         <dl className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line">

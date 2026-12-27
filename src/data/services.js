@@ -57,7 +57,7 @@ export const services = [
         pitch: 'A fast, modern website that turns visitors into inquiries.',
         outcomes: ['Mobile-first and SEO-ready', 'Inquiry forms delivered to your inbox', 'Interactive pages for campaigns and events'],
         stack: ['Next.js', 'Tailwind', 'Vercel'],
-        proof: 'Built the TUN-AN corporate landing page, plus interactive Valentine and Christmas pages for the university community.',
+        proof: 'Built the landing page of my startup, TUN-AN, plus interactive Valentine and Christmas pages for the university community.',
     },
     {
         id: 'modernization',
