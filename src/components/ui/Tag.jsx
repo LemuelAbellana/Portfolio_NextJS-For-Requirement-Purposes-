@@ -5,5 +5,5 @@ export default function Tag({ children, tone = 'default', outline = false, as: E
         gold: `border-gold-text/35 text-gold-text ${outline ? '' : 'bg-gold/10'}`,
         purple: `border-purple-bright/40 text-purple-text ${outline ? '' : 'bg-purple/15'}`,
     };
-    return <El className={`inline-flex items-center rounded-full border px-3 py-1 font-mono text-[0.7rem] tracking-wide ${tones[tone] ?? tones.default} ${className}`}>{children}</El>;
+    return <El className={`inline-flex items-center rounded-full border px-3 py-1 font-mono text-xs tracking-wide lg:text-[0.7rem] ${tones[tone] ?? tones.default} ${className}`}>{children}</El>;
 }

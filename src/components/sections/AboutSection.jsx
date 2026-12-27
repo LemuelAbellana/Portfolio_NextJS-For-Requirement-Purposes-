@@ -34,10 +34,11 @@ export default function AboutSection() {
     const [photoOk, setPhotoOk] = useState(true);
 
     useLayoutEffect(() => {
-        if (prefersReducedMotion()) return;
+        // Phones and tablets: these redraw the page on every frame, so they are left out there (the statement uses .rise).
+        if (prefersReducedMotion() || window.matchMedia('(max-width: 1023.98px)').matches) return;
         let split;
         const ctx = gsap.context(() => {
-            // 3D stage frame: clip-path wipe up from the bottom (the model itself is drawn by ModelFlight).
+            // 3D stage frame (the model itself is drawn by ModelFlight): a clip-path wipe up from the bottom.
             gsap.timeline({ scrollTrigger: { trigger: '[data-about-frame]', start: 'top 80%', once: true } })
                 .fromTo('[data-about-frame]', { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'power4.inOut' })
                 // Court lines behind the stage draw in once, slightly after the wipe starts.
@@ -109,7 +110,7 @@ export default function AboutSection() {
                                         </div>
                                         <span
                                             aria-hidden="true"
-                                            className="pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 font-mono text-[0.65rem] uppercase tracking-[0.22em] text-muted group-data-[live=on]:block"
+                                            className="pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 font-mono text-[0.75rem] uppercase tracking-[0.22em] text-muted lg:text-[0.65rem] group-data-[live=on]:block"
                                         >
                                             Drag to spin
                                         </span>
@@ -154,7 +155,7 @@ export default function AboutSection() {
 
                     {/* Copy */}
                     <div className="lg:col-span-7">
-                        <p data-about-statement className="text-3xl font-semibold leading-[1.18] tracking-tight text-text md:text-4xl lg:text-[2.6rem]">
+                        <p data-about-statement className="rise text-3xl font-semibold leading-[1.18] tracking-tight text-text md:text-4xl lg:text-[2.6rem]">
                             I&rsquo;m Lemuel. I find what&rsquo;s slowing your team down, then build <span className="text-gold-text">software that gives them their time back.</span>
                         </p>
                         <p className="mt-8 max-w-2xl text-base leading-relaxed text-muted md:text-lg">

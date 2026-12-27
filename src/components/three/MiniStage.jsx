@@ -4,7 +4,8 @@
 //
 //   <MiniStage build={buildTrophy} label="3D trophy" className="h-64 w-60" fallback={<Trophy />} />
 //
-// `build(THREE, scene, camera)` is called once and returns { object, update(t, dt, state), dispose? }.
+// `build(THREE, scene, camera)` is called once and returns { object, update(t, dt, state), dispose?, still? }.
+//   still   true when the pose depends only on state (not on t): unchanged frames are then skipped
 //   t, dt   seconds (dt clamped to ≤ 0.05; 0 on the single reduced-motion frame)
 //   state = { progress, pointer: { x, y }, hover, inView }
 //   progress  0 when the stage's top is at the viewport bottom → 1 when its bottom is at the viewport top
@@ -14,12 +15,25 @@
 //   hover     pointer is inside the stage's rect (computed from the rect, so it also works with
 //             pointer-events: none on the wrapper)
 //
-// three is imported lazily once the stage is within ~400px of the viewport. The loop runs only
-// while the stage is on screen and the tab is visible. Reduced motion → one static frame at
-// progress 0.5 (the resting pose). No WebGL / failed import → the fallback stays.
+// All stages share one renderer (one WebGL context, shader cache and environment map): its canvas moves
+// into whichever stage is on screen. Where two stages overlap (tall phones), one must have object.visible off. Scenes are built and
+// their shaders compiled ahead of time, in quiet moments (see gl.js), or at the latest when the stage
+// is 1.5 screens away. The loop runs only while the stage is on screen and the tab is visible.
+// Reduced motion → one static frame at progress 0.5 (the resting pose). No WebGL / failed import →
+// the fallback stays.
 import { useEffect, useRef, useState } from 'react';
+import { compileScene, createRenderer, schedule } from './gl';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+let shared = null; // promise of { THREE, renderer, env, canvas }
+let owner = null; // the on-screen stage whose picture is in the canvas
+const getShared = (step) => {
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none';
+    return createRenderer(canvas, 'low-power', step).then((gl) => Object.assign(gl, { canvas }));
+};
 
 export default function MiniStage({ build, className = '', label, fallback = null, progressRef = null }) {
     const wrapRef = useRef(null);
@@ -38,39 +52,20 @@ export default function MiniStage({ build, className = '', label, fallback = nul
         let disposed = false;
         let teardown = null;
 
-        const init = async () => {
-            let THREE, RoomEnvironment;
+        const init = async (step) => {
+            if (disposed) return;
+            let gl;
             try {
-                THREE = await import('three');
-                ({ RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js'));
+                gl = await (shared ??= getShared(step));
             } catch {
-                return; // keep the fallback
+                shared = null;
+                return; // no WebGL / failed import: keep the fallback
             }
             if (disposed) return;
-
-            // A fresh canvas per mount, so a lost context is never reused.
-            const canvas = document.createElement('canvas');
-            canvas.setAttribute('aria-hidden', 'true');
-            canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:0;transition:opacity .6s ease';
-
-            let renderer;
-            try {
-                renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
-            } catch {
-                return; // no WebGL
-            }
-            renderer.setClearColor(0x000000, 0);
-            renderer.outputColorSpace = THREE.SRGBColorSpace;
-            renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.05;
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+            const { THREE, renderer, canvas } = gl;
 
             const scene = new THREE.Scene();
-            const pmrem = new THREE.PMREMGenerator(renderer);
-            const room = new RoomEnvironment();
-            const envTex = pmrem.fromScene(room, 0.04).texture;
-            scene.environment = envTex;
-            room.dispose?.();
+            scene.environment = gl.env;
 
             const key = new THREE.DirectionalLight('#ffe7bf', 1.5);
             key.position.set(-2.5, 3.5, 4);
@@ -86,15 +81,37 @@ export default function MiniStage({ build, className = '', label, fallback = nul
             } catch (err) {
                 console.error('[MiniStage] build failed', err);
             }
-            if (!ctrl || typeof ctrl.update !== 'function') {
-                envTex.dispose();
-                pmrem.dispose();
-                renderer.dispose();
-                renderer.forceContextLoss?.();
-                return;
-            }
+            if (!ctrl || typeof ctrl.update !== 'function') return;
             if (ctrl.object && !ctrl.object.parent) scene.add(ctrl.object);
-            inner.appendChild(canvas);
+
+            const release = () => {
+                try {
+                    ctrl.dispose?.();
+                } catch {
+                    /* model cleanup is best effort */
+                }
+                const mats = new Set();
+                scene.traverse((o) => {
+                    o.geometry?.dispose?.();
+                    const m = o.material;
+                    if (m) (Array.isArray(m) ? m : [m]).forEach((x) => mats.add(x));
+                });
+                mats.forEach((m) => {
+                    Object.values(m).forEach((v) => v && v.isTexture && v.dispose());
+                    m.dispose();
+                });
+            };
+
+            // Compile without blocking, then draw once unseen so geometry and textures are uploaded too.
+            const REST = { progress: 0.5, pointer: { x: 0, y: 0 }, hover: false, inView: true };
+            await compileScene(renderer, scene, camera, step);
+            if (disposed) return release();
+            if (!owner) {
+                ctrl.update(0, 0, REST);
+                renderer.render(scene, camera);
+                await step();
+                if (disposed) return release();
+            }
 
             const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const state = { progress: 0, pointer: { x: 0, y: 0 }, hover: false, inView: false };
@@ -102,38 +119,47 @@ export default function MiniStage({ build, className = '', label, fallback = nul
             let raf = 0;
             let last = 0;
             let time = 0; // seconds of running time (does not advance while paused)
-            let shown = false;
+            let drawn = ''; // what the canvas shows, for `still` models
+            const html = document.documentElement;
 
+            // Returns the stage's rect only when something needs it: reading it forces a layout every frame.
             const measure = () => {
+                const ext = progressSrc.current?.current;
+                const given = typeof ext === 'number';
+                if (given) state.progress = clamp(ext, 0, 1);
+                if (given && !client) return null;
                 const r = wrap.getBoundingClientRect();
                 const vh = window.innerHeight || 1;
-                const ext = progressSrc.current?.current;
-                state.progress = typeof ext === 'number' ? clamp(ext, 0, 1) : clamp((vh - r.top) / (vh + r.height || 1), 0, 1);
+                if (!given) state.progress = clamp((vh - r.top) / (vh + r.height || 1), 0, 1);
                 return r;
-            };
-
-            const render = () => {
-                renderer.render(scene, camera);
-                if (!shown) {
-                    shown = true;
-                    canvas.style.opacity = '1';
-                    setLive(true);
-                }
             };
 
             const resize = () => {
                 const w = wrap.clientWidth;
                 const h = wrap.clientHeight;
                 if (!w || !h) return false;
-                renderer.setSize(w, h, false);
+                drawn = '';
+                if (owner === wrap) renderer.setSize(w, h, false);
                 camera.aspect = w / h;
                 camera.updateProjectionMatrix();
                 return true;
             };
 
+            const render = () => {
+                if (owner !== wrap) {
+                    if (ctrl.object?.visible === false) return; // nothing to show yet: leave the canvas where it is
+                    owner = wrap;
+                    renderer.setSize(wrap.clientWidth, wrap.clientHeight, false);
+                    inner.appendChild(canvas);
+                    setLive(true);
+                }
+                scene.environment = gl.env;
+                renderer.render(scene, camera);
+            };
+
             const staticFrame = () => {
-                if (!resize()) return;
-                ctrl.update(0, 0, { progress: 0.5, pointer: { x: 0, y: 0 }, hover: false, inView: true });
+                if (!state.inView || !resize()) return;
+                ctrl.update(0, 0, REST);
                 render();
             };
 
@@ -146,7 +172,7 @@ export default function MiniStage({ build, className = '', label, fallback = nul
                 let tx = 0;
                 let ty = 0;
                 state.hover = false;
-                if (client && r.width && r.height) {
+                if (client && r?.width && r.height) {
                     tx = clamp(((client.x - r.left) / r.width) * 2 - 1, -1, 1);
                     ty = clamp(1 - ((client.y - r.top) / r.height) * 2, -1, 1);
                     state.hover = client.x >= r.left && client.x <= r.right && client.y >= r.top && client.y <= r.bottom;
@@ -154,6 +180,11 @@ export default function MiniStage({ build, className = '', label, fallback = nul
                 const k = 1 - Math.exp(-dt * 5);
                 state.pointer.x += (tx - state.pointer.x) * k;
                 state.pointer.y += (ty - state.pointer.y) * k;
+                if (ctrl.still) {
+                    const now = [state.progress.toFixed(4), state.pointer.x.toFixed(3), state.pointer.y.toFixed(3), html.dataset.theme].join();
+                    if (owner === wrap && now === drawn && scene.environment === gl.env) return;
+                    drawn = now;
+                }
                 try {
                     ctrl.update(time, dt, state);
                 } catch (err) {
@@ -189,8 +220,11 @@ export default function MiniStage({ build, className = '', label, fallback = nul
             const io = new IntersectionObserver(
                 (entries) => {
                     state.inView = entries[entries.length - 1].isIntersecting;
-                    if (state.inView) play();
-                    else pause();
+                    if (!state.inView) {
+                        pause();
+                        if (owner === wrap) owner = null; // the canvas is free for the next stage
+                    } else if (reduced) staticFrame();
+                    else play();
                 },
                 { rootMargin: '40px 0px' }
             );
@@ -199,17 +233,16 @@ export default function MiniStage({ build, className = '', label, fallback = nul
                 else resize();
             });
 
-            if (reduced) staticFrame();
-            else {
+            if (!reduced) {
                 resize();
                 window.addEventListener('pointermove', onPointer, { passive: true });
                 window.addEventListener('pointerdown', onPointer, { passive: true });
                 window.addEventListener('pointerup', onUp, { passive: true });
                 window.addEventListener('pointercancel', onUp, { passive: true });
-                document.documentElement.addEventListener('pointerleave', onLeave);
+                html.addEventListener('pointerleave', onLeave);
                 document.addEventListener('visibilitychange', onVisibility);
-                io.observe(wrap);
             }
+            io.observe(wrap);
             ro.observe(wrap);
 
             teardown = () => {
@@ -220,46 +253,29 @@ export default function MiniStage({ build, className = '', label, fallback = nul
                 window.removeEventListener('pointerdown', onPointer);
                 window.removeEventListener('pointerup', onUp);
                 window.removeEventListener('pointercancel', onUp);
-                document.documentElement.removeEventListener('pointerleave', onLeave);
+                html.removeEventListener('pointerleave', onLeave);
                 document.removeEventListener('visibilitychange', onVisibility);
-                try {
-                    ctrl.dispose?.();
-                } catch {
-                    /* model cleanup is best effort */
-                }
-                const mats = new Set();
-                scene.traverse((o) => {
-                    o.geometry?.dispose?.();
-                    const m = o.material;
-                    if (m) (Array.isArray(m) ? m : [m]).forEach((x) => mats.add(x));
-                });
-                mats.forEach((m) => {
-                    Object.values(m).forEach((v) => v && v.isTexture && v.dispose());
-                    m.dispose();
-                });
-                scene.environment = null;
-                envTex.dispose();
-                pmrem.dispose();
-                renderer.dispose();
-                renderer.forceContextLoss?.();
-                canvas.remove();
+                if (owner === wrap) owner = null;
+                if (inner.contains(canvas)) canvas.remove();
+                release();
             };
         };
 
-        // Lazy: only load three once the stage is near the viewport.
+        const job = schedule(init);
         const near = new IntersectionObserver(
             (entries) => {
                 if (!entries.some((e) => e.isIntersecting)) return;
                 near.disconnect();
-                init();
+                job.hurry();
             },
-            { rootMargin: '400px 0px' }
+            { rootMargin: '150% 0px' }
         );
         near.observe(wrap);
 
         return () => {
             disposed = true;
             near.disconnect();
+            job.cancel();
             teardown?.();
         };
     }, []);

@@ -149,14 +149,16 @@ export default function Terminal({ script = [], title = `${PROMPT_USER}: ~`, cla
                 <span className="h-2.5 w-2.5 rounded-full bg-gold" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-purple" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full border border-muted/50" aria-hidden="true" />
-                <span className="ml-2 truncate font-mono text-[0.68rem] uppercase tracking-[0.18em] text-muted">{title}</span>
+                <span className="ml-2 truncate font-mono text-[0.75rem] uppercase tracking-[0.12em] text-muted lg:text-[0.68rem] lg:tracking-[0.18em]">{title}</span>
             </div>
 
             {/* Visual session. overflow-hidden (scrolled from code) so it is never a focusable scroller inside aria-hidden. */}
             <div
                 ref={screenRef}
                 aria-hidden="true"
-                className={`space-y-0.5 overflow-hidden p-5 font-mono text-[0.78rem] leading-relaxed md:text-[0.85rem] ${reduce ? '' : 'h-72 md:h-80'}`}
+                // Fixed height so typing never moves the page. Below lg it fits the longest command and its
+                // output, older lines scroll away. contain: typing never re-lays out the rest of the page.
+                className={`space-y-0.5 overflow-hidden p-4 font-mono text-[0.82rem] leading-relaxed contain-content md:p-5 md:text-[0.85rem] ${reduce ? '' : 'h-48 lg:h-80'}`}
             >
                 {lines.map((line, i) => (
                     <Line key={i} line={line} />

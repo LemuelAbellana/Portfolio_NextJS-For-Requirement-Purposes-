@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -43,7 +44,7 @@ export default function LeadershipView({ profile }) {
                 { scaleY: 1, ease: 'none', scrollTrigger: { trigger: listRef.current, start: 'top 70%', end: 'bottom 70%', scrub: true } }
             );
             gsap.utils.toArray('[data-entry]').forEach((el) => {
-                gsap.from(el, { y: 40, opacity: 0, duration: 0.8, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 85%', once: true } });
+                gsap.from(el, { y: 40, opacity: 0, duration: 0.8, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 95%', once: true } });
             });
         }, listRef);
         ScrollTrigger.refresh();
@@ -64,10 +65,11 @@ export default function LeadershipView({ profile }) {
                             Experience &amp; Leadership
                         </p>
                         <div data-head className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-2">
-                            <h1 className="font-display text-[clamp(3.25rem,10vw,8.5rem)] uppercase leading-[0.88] tracking-tight text-text">
+                            <h1 className="font-display text-[clamp(3.25rem,10vw,8.5rem)] max-sm:text-[12.5vw] uppercase leading-[0.88] tracking-tight text-text">
                                 The full <span className="text-gold-text">timeline</span>
+                                <sup aria-hidden="true" className="text-outline top-0 ml-2 align-top text-[0.32em] leading-none md:hidden">{pad(roles.length)}</sup>
                             </h1>
-                            <span aria-hidden="true" className="text-outline pb-[0.08em] font-display text-[clamp(3rem,8vw,7rem)] leading-[0.88]">
+                            <span aria-hidden="true" className="text-outline hidden pb-[0.08em] font-display text-[clamp(3rem,8vw,7rem)] leading-[0.88] md:block">
                                 {pad(roles.length)}
                             </span>
                         </div>
@@ -87,13 +89,13 @@ export default function LeadershipView({ profile }) {
                                             type="button"
                                             aria-pressed={on}
                                             onClick={() => setFilter(kind)}
-                                            className={`inline-flex min-h-11 items-center gap-2.5 rounded-full border px-5 text-sm font-semibold transition ${
+                                            className={`inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 sm:px-5 text-sm font-semibold transition ${
                                                 on ? 'border-gold bg-gold text-on-gold' : 'border-line bg-surface text-text hover:border-purple-bright hover:text-purple-text'
                                             }`}
                                         >
                                             {chipLabel[kind] ?? kind}
                                             <span
-                                                className={`grid min-w-6 place-items-center rounded-full px-1.5 py-0.5 font-mono text-[0.65rem] leading-none ${
+                                                className={`grid min-w-6 place-items-center rounded-full max-sm:hidden px-1.5 py-0.5 font-mono text-xs leading-none lg:text-[0.65rem] ${
                                                     on ? 'bg-on-gold/15' : 'bg-purple/20 text-purple-text'
                                                 }`}
                                             >
@@ -103,7 +105,7 @@ export default function LeadershipView({ profile }) {
                                     );
                                 })}
                             </div>
-                            <p className="font-mono text-[0.7rem] uppercase tracking-[0.2em] text-muted" aria-live="polite">
+                            <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted lg:text-[0.7rem]" aria-live="polite">
                                 Showing <span className="text-text">{pad(entries.length)}</span> / {pad(roles.length)}
                             </p>
                         </div>
@@ -129,20 +131,28 @@ export default function LeadershipView({ profile }) {
                                         <span aria-hidden="true" className="text-outline shrink-0 font-display text-5xl leading-none md:text-6xl">
                                             {String(i + 1).padStart(2, '0')}
                                         </span>
-                                        <div className="min-w-0">
-                                            {/* Same size as the number so the pair reads as one label; long names wrap. */}
-                                            {entry.short && <p className="text-balance break-words font-display text-5xl uppercase leading-[0.95] tracking-tight text-gold-text md:text-6xl">{entry.short}</p>}
+                                        <div className="flex min-w-0 flex-1 items-start justify-between gap-4 md:block">
+                                            {/* Same size as the number so the pair reads as one label; on phones a long name takes two half-height lines. */}
+                                            {entry.short && (
+                                                <p
+                                                    className={`min-w-0 text-balance break-words font-display uppercase tracking-tight text-gold-text md:leading-[0.95] ${
+                                                        entry.short.length > 14 ? 'text-2xl leading-none md:text-4xl lg:text-6xl' : 'text-5xl leading-[0.95] md:text-6xl'
+                                                    }`}
+                                                >
+                                                    {entry.short}
+                                                </p>
+                                            )}
                                             {/* Logos are artwork made for white; keep a fixed light plate in both themes. */}
                                             {entry.logo && (
-                                                <img src={entry.logo} alt="" loading="lazy" className="mt-4 h-14 w-14 rounded-xl border border-line bg-[#fbfaf7] object-contain p-1.5 shadow-sm" />
+                                                <Image src={entry.logo} alt="" width={56} height={56} className="h-12 w-12 shrink-0 rounded-xl border border-line bg-[#fbfaf7] object-contain p-1.5 shadow-sm md:mt-4 md:h-14 md:w-14" />
                                             )}
                                         </div>
                                     </div>
 
                                     <div>
                                         <div className="flex flex-wrap items-center gap-3">
-                                            <span className="font-mono text-xs uppercase tracking-[0.2em] text-purple-text">{entry.date}</span>
-                                            {entry.kind && <span className={`font-mono text-[0.7rem] uppercase tracking-[0.2em] ${entry.kind === 'Work' ? 'text-gold-text' : 'text-purple-text'}`}>· {entry.kind}</span>}
+                                            <span className="font-mono text-xs uppercase tracking-[0.1em] text-purple-text lg:tracking-[0.2em]">{entry.date}</span>
+                                            {entry.kind && <span className={`font-mono text-xs uppercase tracking-[0.1em] lg:text-[0.7rem] lg:tracking-[0.2em] ${entry.kind === 'Work' ? 'text-gold-text' : 'text-purple-text'}`}>· {entry.kind}</span>}
                                         </div>
                                         <h2 className="mt-3 font-display text-4xl uppercase leading-[0.95] tracking-tight text-text md:text-5xl">{entry.role}</h2>
                                         <p className="mt-2 font-medium text-muted">{entry.org}</p>
@@ -165,7 +175,7 @@ export default function LeadershipView({ profile }) {
                     <section aria-labelledby="leadership-cta" className="mt-20 rounded-2xl border border-line bg-elev px-6 py-10 transition-colors duration-300 hover:border-text/20 sm:px-10 md:py-14">
                         <div className="flex flex-col items-start gap-8 md:flex-row md:items-end md:justify-between md:gap-12">
                             <div className="max-w-2xl">
-                                <p className="font-mono text-[0.7rem] uppercase tracking-[0.28em] text-muted">Next step</p>
+                                <p className="font-mono text-xs uppercase tracking-[0.28em] text-muted lg:text-[0.7rem]">Next step</p>
                                 <h2 id="leadership-cta" className="mt-4 font-display text-[clamp(2.25rem,5vw,3.75rem)] uppercase leading-[0.95] tracking-tight text-text">
                                     Need someone to lead <span className="text-gold-text">your build?</span>
                                 </h2>

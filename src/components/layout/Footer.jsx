@@ -16,17 +16,15 @@ const SUPPORT = 'Tell me what you’re building — I usually reply within 1–2
 const POSITIONING = 'Web systems, mobile apps and AI automations — reliable, easy to use and delivered on time.';
 
 // Dome geometry. The surface is 150% of the footer's width with a half-ellipse top, so the
-// visible arc is the middle two-thirds of the ellipse: the edges drop ~0.26 × --dome-r
-// (≈44px on phones, ≈96px on desktop). --dome-k (scrubbed 1.6 → 1) makes it settle as it surfaces.
-const DOME_R = 'clamp(170px, 26vw, 400px)';
-const domeRadius = {
-    borderRadius: '50% 50% 0 0 / calc(var(--dome-r) * var(--dome-k, 1)) calc(var(--dome-r) * var(--dome-k, 1)) 0 0',
-};
+// visible arc is the middle two-thirds of the ellipse: the edges drop ~0.26 × that radius
+// (≈44px on phones, ≈96px on desktop). A scrubbed scaleY (1.6 → 1) makes it settle as it surfaces.
+const domeRadius = { borderRadius: '50% 50% 0 0 / clamp(170px, 26vw, 400px) clamp(170px, 26vw, 400px) 0 0' };
 
-const headingCls = 'font-mono text-[0.68rem] uppercase tracking-[0.24em] text-gold-text';
+const headingCls = 'font-mono text-xs lg:text-[0.68rem] uppercase tracking-[0.24em] text-gold-text';
 const linkBase =
-    'group/link inline-flex items-center gap-1 rounded-sm text-sm transition-colors hover:text-text focus-visible:text-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold';
+    'group/link inline-flex items-center gap-1 rounded-sm text-sm transition-colors max-lg:min-h-11 max-lg:min-w-11 hover:text-text focus-visible:text-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold';
 const linkCls = `${linkBase} text-muted`;
+const listCls = 'mt-2 lg:mt-4 lg:space-y-2.5'; // below lg the links' own 44px height spaces them
 
 const isActiveRoute = (pathname, href) => (href === '/' ? pathname === '/' : pathname === href || pathname?.startsWith(`${href}/`));
 
@@ -69,24 +67,27 @@ export default function Footer({ links = [], profile = {} }) {
         const ctx = gsap.context(() => {
             // 1. The dome surfaces: it enters steep and settles to its shallow resting curve.
             gsap.fromTo(
-                root,
-                { '--dome-k': 1.6 },
-                { '--dome-k': 1, ease: 'none', scrollTrigger: { trigger: root, start: 'top bottom', end: 'top 45%', scrub: 0.6 } }
+                '[data-footer-dome]',
+                { scaleY: 1.6, transformOrigin: '50% 0%' },
+                { scaleY: 1, ease: 'none', scrollTrigger: { trigger: root, start: 'top bottom', end: 'top 45%', scrub: 0.6 } }
             );
 
             // 2. The outlined statement fills gold → purple, left to right. The footer is the end
             // of the page, so the end is clamped to the max scroll: the fill is always 100% at the
             // bottom. If the statement is already on screen on a short page, it plays in once.
             const statement = root.querySelector('[data-footer-statement]');
-            const from = { clipPath: 'inset(0% 100% 0% 0%)' };
-            const to = { clipPath: 'inset(0% 0% 0% 0%)' };
+            // A sliding mask: the box moves in from the left while its text moves the other way, so
+            // the text stands still (transforms only, no clip-path repaint per frame).
+            const targets = gsap.utils.toArray('[data-footer-fill], [data-footer-fill] > *', root);
+            const from = { xPercent: (i) => (i ? 100 : -100) };
+            const to = { xPercent: 0 };
             const startAt = statement.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.9;
 
             if (startAt <= 0) {
-                gsap.fromTo('[data-footer-fill]', from, { ...to, duration: 1.4, ease: 'power2.inOut', delay: 0.3 });
+                gsap.fromTo(targets, from, { ...to, duration: 1.4, ease: 'power2.inOut', delay: 0.3 });
                 return;
             }
-            gsap.fromTo('[data-footer-fill]', from, {
+            gsap.fromTo(targets, from, {
                 ...to,
                 ease: 'none',
                 scrollTrigger: { trigger: statement, start: 'top 90%', end: 'clamp(bottom 60%)', scrub: 0.5 },
@@ -96,10 +97,10 @@ export default function Footer({ links = [], profile = {} }) {
     }, []);
 
     return (
-        <footer ref={rootRef} className="relative isolate overflow-hidden" style={{ '--dome-r': DOME_R }}>
+        <footer ref={rootRef} className="relative isolate overflow-hidden">
             {/* Dome: a gold → purple hairline layer, with the surface sitting 2px lower on top of it.
                 The page background shows in the corners. */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-[-25%] -z-10 w-[150%]">
+            <div data-footer-dome aria-hidden="true" className="will-change-transform pointer-events-none absolute inset-y-0 left-[-25%] -z-10 w-[150%]">
                 <div
                     className="absolute inset-0"
                     style={{
@@ -143,40 +144,42 @@ export default function Footer({ links = [], profile = {} }) {
                                     </span>
                                 </span>
                             </span>
-                            <span data-footer-fill aria-hidden="true" className="text-gradient-footer pointer-events-none absolute inset-0 block">
-                                {LINES[0]}
-                                <span className="block">
-                                    {LINES[1]}
-                                    {/* Invisible twin of the arrow so the centred lines align with the outline. */}
-                                    <span className="invisible ml-[0.18em] inline-block h-[0.6em] w-[0.6em] align-middle" />
+                            <span data-footer-fill aria-hidden="true" className="will-change-transform pointer-events-none absolute inset-0 block overflow-hidden">
+                                <span className="text-gradient-footer will-change-transform block h-full">
+                                    {LINES[0]}
+                                    <span className="block">
+                                        {LINES[1]}
+                                        {/* Invisible twin of the arrow so the centred lines align with the outline. */}
+                                        <span className="invisible ml-[0.18em] inline-block h-[0.6em] w-[0.6em] align-middle" />
+                                    </span>
                                 </span>
                             </span>
                         </span>
                         <span className="sr-only"> — start a project</span>
                     </Link>
 
-                    <p className="mt-6 max-w-md text-base text-muted">{SUPPORT}</p>
+                    <p className="mt-6 max-w-md text-base text-muted max-lg:text-balance">{SUPPORT}</p>
                 </div>
 
                 {/* Columns under the curve. */}
-                <div className="mt-16 grid gap-10 border-t border-line pt-12 sm:grid-cols-2 md:mt-20 lg:grid-cols-[1.5fr_0.8fr_0.9fr_1.3fr] lg:gap-12">
-                    <div className="sm:col-span-2 lg:col-span-1">
+                <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-line pt-8 sm:grid-cols-3 md:mt-20 md:pt-12 lg:grid-cols-[1.5fr_0.8fr_0.9fr_1.3fr] lg:gap-12">
+                    <div className="col-span-full lg:col-span-1">
                         <Link
                             href="/"
                             onClick={(e) => go(e, '/', 'Home')}
                             aria-label="Lemuel Abellana — home"
-                            className="group inline-flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+                            className="group inline-flex items-center gap-3 rounded-sm max-lg:min-h-11 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
                         >
                             <Logo className="h-10 w-10 shrink-0 transition-transform duration-300 ease-out motion-safe:group-hover:-translate-y-0.5" />
                             <span className="font-display text-xl uppercase leading-none tracking-wide text-text">{profile.name || 'Lemuel G. Abellana'}</span>
                         </Link>
-                        {profile.title && <p className="mt-4 text-sm font-medium text-text">{profile.title}</p>}
-                        <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">{POSITIONING}</p>
+                        {profile.title && <p className="mt-2 text-sm font-medium text-text lg:mt-4">{profile.title}</p>}
+                        <p className="mt-1 max-w-xs text-sm max-lg:max-w-none lg:mt-2 leading-relaxed text-muted">{POSITIONING}</p>
                     </div>
 
                     <nav aria-label="Footer">
                         <h2 className={headingCls}>Pages</h2>
-                        <ul className="mt-4 space-y-2.5">
+                        <ul className={listCls}>
                             {pages.map((item) => {
                                 const active = isActiveRoute(pathname, item.href);
                                 return (
@@ -197,11 +200,12 @@ export default function Footer({ links = [], profile = {} }) {
 
                     <div>
                         <h2 className={headingCls}>Connect</h2>
-                        <ul className="mt-4 space-y-2.5">
+                        <ul className={listCls}>
                             {profile.email && (
                                 <li>
-                                    <a href={`mailto:${profile.email}`} className={`${linkCls} break-all`}>
-                                        {profile.email}
+                                    <a href={`mailto:${profile.email}`} aria-label={`Email ${profile.email}`} className={`${linkCls} break-all`}>
+                                        <span className="lg:hidden">Email</span>
+                                        <span className="hidden lg:inline">{profile.email}</span>
                                     </a>
                                 </li>
                             )}
@@ -221,9 +225,9 @@ export default function Footer({ links = [], profile = {} }) {
                     </div>
 
                     {credentials?.length > 0 && (
-                        <div>
+                        <div className="col-span-2 sm:col-span-1">
                             <h2 className={headingCls}>Credentials</h2>
-                            <ul className="mt-4 space-y-2.5">
+                            <ul className="mt-4 space-y-2 lg:space-y-2.5">
                                 {credentials.map((item) => (
                                     <li key={item} className="flex gap-2.5 text-sm leading-snug text-muted">
                                         <span aria-hidden="true" className="mt-[0.45em] h-1 w-1 shrink-0 rounded-full bg-purple-bright" />
@@ -236,7 +240,7 @@ export default function Footer({ links = [], profile = {} }) {
                 </div>
 
                 {/* Bottom bar. */}
-                <div className="mt-14 flex flex-col gap-5 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-8 flex items-center justify-between gap-5 border-t border-line pt-4 lg:mt-14 lg:pt-6">
                     <p className="text-xs text-muted">
                         © {new Date().getFullYear()} {profile.name || 'Lemuel G. Abellana'}
                         {place && <span> · {place}</span>}
@@ -244,16 +248,16 @@ export default function Footer({ links = [], profile = {} }) {
                     <button
                         type="button"
                         onClick={() => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })}
-                        className="group inline-flex w-fit items-center gap-3 rounded-full font-mono text-[0.68rem] uppercase tracking-[0.22em] text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+                        className="group inline-flex w-fit items-center gap-3 shrink-0 rounded-full font-mono text-xs uppercase tracking-[0.22em] text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold lg:text-[0.68rem]"
                     >
-                        Back to top
-                        <span className="btn-glow inline-flex h-9 w-9 items-center justify-center rounded-full bg-gold text-on-gold transition-transform duration-300 motion-safe:group-hover:-translate-y-0.5">
+                        <span className="max-sm:sr-only">Back to top</span>
+                        <span className="btn-glow inline-flex h-11 w-11 items-center justify-center rounded-full bg-gold text-on-gold transition-transform duration-300 motion-safe:group-hover:-translate-y-0.5 lg:h-9 lg:w-9">
                             <ArrowUp size={16} aria-hidden="true" />
                         </span>
                     </button>
                 </div>
 
-                <p className="mt-6 font-mono text-[0.62rem] uppercase leading-relaxed tracking-[0.18em] text-muted">
+                <p className="mt-4 font-mono text-xs uppercase leading-relaxed tracking-[0.08em] lg:mt-6 lg:text-[0.62rem] lg:tracking-[0.18em] text-muted">
                     &ldquo;Commit to the Lord whatever you do, and he will establish your plans.&rdquo; — Proverbs 16:3
                 </p>
             </div>

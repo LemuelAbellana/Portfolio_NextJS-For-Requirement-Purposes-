@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { gsap, ScrollTrigger, SplitText, prefersReducedMotion } from '@/lib/gsap';
 import Signature from '@/components/ui/Signature';
 import HeroLogo from '@/components/ui/HeroLogo';
+import Button from '@/components/ui/Button';
 import { availability, valueProp, heroInfo, credentials } from '@/data/hero';
 
 // Editorial-poster hero: eyebrow, giant two-line name, value proposition, then the facts row and
@@ -16,7 +17,8 @@ const LINE_MASK = 'block pb-[0.06em] [clip-path:inset(-0.3em_-0.15em_0_-0.15em)]
 const OUTLINE_STROKE = { WebkitTextStrokeWidth: 'clamp(1.5px, 0.016em, 2.5px)' };
 // lg+ name size is a touch smaller than before so name + summary + monogram fit side by side
 // from 1024px to 1920px without the monogram hitting its width cap.
-const NAME_SIZE = 'text-[clamp(4rem,19vw,10rem)] lg:text-[clamp(5rem,8.5vw,9rem)]';
+// Below lg "ABELLANA" (about 3.5em wide) fills the row; svh keeps it in check on landscape phones.
+const NAME_SIZE = 'text-[clamp(4rem,min((100vw-2.5rem)/3.5,18svh),10rem)] lg:text-[clamp(5rem,8.5vw,9rem)]';
 // Ink top of the "Lemuel" signature below the h1's top edge, in the name's em (tuned to the fonts).
 const INK_TOP_EM = 0.12;
 // Monogram viewBox ratio (HeroLogo crops the SVG tight to the glyphs: 60.4 × 39).
@@ -93,18 +95,20 @@ export default function HeroSection() {
                     .to('[data-hero-fade]', { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.08 }, 1.2);
 
                 // Signature loop: written left to right like a pen, flourish underneath, held for 3s,
-                // then wiped away left to right the same way, and signed again.
+                // then wiped away left to right the same way, and signed again. Below lg it is signed once and
+                // stays: redrawing it forever costs battery and competes with scrolling.
+                const loop = window.matchMedia('(min-width: 1024px)').matches;
                 const sig = gsap
-                    .timeline({ repeat: -1, repeatDelay: 0.4 })
+                    .timeline(loop ? { repeat: -1, repeatDelay: 0.4 } : {})
                     .set(pen, { write: -20, erase: -20, onComplete: renderPen }, 0)
                     .to(pen, { write: 120, duration: 1.9, ease: 'power1.inOut', onUpdate: renderPen }, 0)
-                    .fromTo('[data-sig-flourish]', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.6, ease: 'power2.inOut' }, 1.6)
-                    .to(pen, { erase: 120, duration: 1.2, ease: 'power1.in', onUpdate: renderPen }, '+=3')
-                    .to('[data-sig-flourish]', { drawSVG: '100% 100%', duration: 0.5, ease: 'power1.in' }, '<0.5');
+                    .fromTo('[data-sig-flourish]', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.6, ease: 'power2.inOut' }, 1.6);
+                if (!loop) return;
+                sig.to(pen, { erase: 120, duration: 1.2, ease: 'power1.in', onUpdate: renderPen }, '+=3').to('[data-sig-flourish]', { drawSVG: '100% 100%', duration: 0.5, ease: 'power1.in' }, '<0.5');
 
-                // Don't keep signing while the hero is off screen.
+                // Don't keep signing while the signature is off screen.
                 ScrollTrigger.create({
-                    trigger: rootRef.current,
+                    trigger: sigEl,
                     start: 'top bottom',
                     end: 'bottom top',
                     onToggle: (self) => (self.isActive ? sig.resume() : sig.pause()),
@@ -169,12 +173,12 @@ export default function HeroSection() {
     }, []);
 
     return (
-        <section id="home" ref={rootRef} aria-label="Introduction" className="relative flex min-h-[100svh] flex-col pt-28 pb-8 md:pt-32 lg:pb-10">
+        <section id="home" ref={rootRef} aria-label="Introduction" className="relative flex min-h-[100svh] flex-col pt-24 pb-8 md:pt-32 lg:pb-10">
             <div className="container-x flex flex-1 flex-col justify-end">
                 <div className="min-w-0">
                     <p
                         data-hero-fade
-                        className="inline-flex items-center gap-3 font-mono text-[0.7rem] uppercase tracking-[0.22em] text-muted sm:text-xs"
+                        className="inline-flex items-center gap-3 font-mono text-xs uppercase tracking-[0.02em] text-muted max-lg:pl-1 min-[380px]:tracking-[0.07em] sm:tracking-[0.22em]"
                     >
                         <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
                             <span className="absolute -inset-1 rounded-full bg-emerald-500/25" />
@@ -185,7 +189,7 @@ export default function HeroSection() {
 
                     {/* lg+: text column (name + summary) beside the monogram slot, which the effect
                         above sizes to span signature ink top → summary's last baseline. */}
-                    <div ref={rowRef} className="relative mt-6 lg:flex lg:items-start lg:gap-x-[clamp(2rem,3.5vw,4rem)]">
+                    <div ref={rowRef} className="relative mt-4 md:mt-6 lg:flex lg:items-start lg:gap-x-[clamp(2rem,3.5vw,4rem)]">
                         <div className="min-w-0 lg:flex-1">
                             <h1
                                 ref={nameRef}
@@ -204,7 +208,7 @@ export default function HeroSection() {
                                 </span>
                             </h1>
 
-                            <p data-hero-fade className="mt-7 max-w-xl text-lg leading-relaxed text-text md:text-xl">
+                            <p data-hero-fade className="mt-5 max-w-xl text-lg md:mt-7 leading-relaxed text-text md:text-xl">
                                 {valueProp}
                                 {/* Zero-size marker: its offsetTop is the last line's baseline. */}
                                 <span ref={baselineRef} className="inline-block" aria-hidden="true" />
@@ -219,20 +223,36 @@ export default function HeroSection() {
                     </div>
                 </div>
 
-                {/* Facts: one editorial row, hairline rules, numbered mono labels. 2×2 below lg. */}
-                <dl data-hero-fade className="mt-10 grid grid-cols-2 border-t border-line sm:mt-12 lg:mt-14 lg:grid-cols-4">
+                <div data-hero-fade className="mt-6 flex gap-3 md:mt-8 lg:hidden">
+                    <Button
+                        href="#contact"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
+                        className="min-h-13 flex-1 whitespace-nowrap sm:flex-none"
+                    >
+                        Start a project
+                    </Button>
+                    <Button href="/projects" variant="outline" className="min-h-13 flex-1 whitespace-nowrap sm:flex-none">
+                        See all projects
+                    </Button>
+                </div>
+
+                {/* Facts: one editorial row, hairline rules, numbered mono labels. 2×2 on tablets, one line each on phones. */}
+                <dl data-hero-fade className="mt-8 grid border-t border-line sm:mt-10 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4">
                     {heroInfo.map((item, i) => (
                         <div
                             key={item.label}
-                            className={`min-w-0 border-line py-5 pr-4 ${i % 2 ? 'border-l pl-5' : ''} ${i >= 2 ? 'border-t lg:border-t-0' : ''} ${i > 0 ? 'lg:border-l lg:pl-6' : ''}`}
+                            className={`min-w-0 border-line py-2.5 max-sm:flex max-sm:items-baseline max-sm:gap-4 sm:py-5 sm:pr-4 ${i > 0 ? 'max-sm:border-t' : ''} ${i % 2 ? 'sm:border-l sm:pl-5' : ''} ${i >= 2 ? 'sm:border-t lg:border-t-0' : ''} ${i > 0 ? 'lg:border-l lg:pl-6' : ''}`}
                         >
-                            <dt className="flex items-baseline gap-2.5 font-mono text-[0.66rem] uppercase tracking-[0.22em] text-muted">
+                            <dt className="flex items-baseline gap-2.5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-muted max-sm:w-26 max-sm:shrink-0 sm:tracking-[0.22em] lg:text-[0.66rem]">
                                 <span className="text-gold-text" aria-hidden="true">
                                     {String(i + 1).padStart(2, '0')}
                                 </span>
                                 {item.label}
                             </dt>
-                            <dd className="mt-2 text-[0.95rem] font-medium leading-snug text-text" title={item.title}>
+                            <dd className="text-[0.95rem] font-medium leading-snug text-text max-sm:text-balance sm:mt-2" title={item.title}>
                                 {item.value}
                             </dd>
                         </div>
@@ -242,10 +262,11 @@ export default function HeroSection() {
                 <ul
                     data-hero-fade
                     aria-label="Credentials"
-                    className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-5 font-mono text-[0.68rem] uppercase tracking-[0.18em] text-muted"
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-muted lg:pt-5 lg:text-[0.68rem] lg:tracking-[0.18em]"
                 >
                     {credentials.map((item, i) => (
-                        <li key={item} className="flex items-center gap-4">
+                        // Below lg: skip what the facts right above already say.
+                        <li key={item} className={`flex items-center gap-4 ${heroInfo.some((f) => f.value === item) ? 'max-lg:hidden' : ''}`}>
                             {i > 0 && (
                                 <span className="text-gold-text" aria-hidden="true">
                                     ✦

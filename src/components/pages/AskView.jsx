@@ -12,6 +12,7 @@ import RichText from '@/components/chat/RichText';
 import { profile } from '@/data/profile';
 import { navLinks } from '@/data/site';
 import { localAnswer } from '@/lib/chatKnowledge';
+import { useBackToClose } from '@/lib/useBackToClose';
 
 const STORAGE_KEY = 'lga-chats';
 const SIDEBAR_KEY = 'lga-chat-sidebar-collapsed';
@@ -47,8 +48,8 @@ const FAILURE_TEXT = {
 };
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
-const iconBtn = `inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-text md:h-9 md:w-9 ${focusRing}`;
-const chipCls = `inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-3.5 py-1.5 text-left text-sm text-muted transition-colors hover:border-purple-bright hover:text-text disabled:opacity-50 md:min-h-9 ${focusRing}`;
+const iconBtn = `inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-text md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11 ${focusRing}`;
+const chipCls = `inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-3.5 py-1.5 text-left text-sm text-muted transition-colors hover:border-purple-bright hover:text-text disabled:opacity-50 md:min-h-9 pointer-coarse:min-h-11 ${focusRing}`;
 const ease = [0.22, 1, 0.36, 1];
 
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -142,7 +143,7 @@ function CopyButton({ text }) {
             type="button"
             onClick={copy}
             aria-label={copied ? 'Copied to clipboard' : 'Copy reply'}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs text-muted transition-colors hover:bg-surface hover:text-text md:h-8 ${focusRing}`}
+            className={`inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-xs text-muted transition-colors hover:bg-surface hover:text-text md:h-8 pointer-coarse:h-11 ${focusRing}`}
         >
             {copied ? <Check className="h-3.5 w-3.5 text-gold-text" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
             <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
@@ -165,7 +166,7 @@ function Message({ message, animate, reduce, reveal, latest, onRevealDone }) {
     if (message.role === 'user')
         return (
             <motion.div {...props} className="flex justify-end">
-                <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-[1.25rem] rounded-br-md border border-line bg-surface px-4 py-2.5 text-[0.95rem] leading-relaxed text-text">
+                <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-[1.25rem] rounded-br-md border border-line bg-surface px-4 py-2.5 text-base leading-relaxed md:text-[0.95rem] text-text">
                     <span className="sr-only">You said: </span>
                     {message.content}
                 </p>
@@ -177,13 +178,13 @@ function Message({ message, animate, reduce, reveal, latest, onRevealDone }) {
         <motion.div {...props} className="group flex gap-3.5">
             <Avatar />
             <div className="min-w-0 flex-1">
-                <div className="break-words pt-0.5 text-[0.95rem] leading-7 text-text">
+                <div className="break-words pt-0.5 text-base leading-7 text-text md:text-[0.95rem]">
                     <span className="sr-only">{firstName}’s assistant: </span>
                     <RichText text={shown} />
                 </div>
                 <div
-                    className={`-ml-2 mt-1 flex h-9 items-center transition-opacity duration-200 md:h-8 ${
-                        revealing ? 'invisible opacity-0' : latest ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100'
+                    className={`-ml-2 mt-1 flex h-11 items-center transition-opacity duration-200 md:h-8 pointer-coarse:h-11 ${
+                        revealing ? 'invisible opacity-0' : latest ? 'opacity-100' : 'opacity-100 md:pointer-fine:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100'
                     }`}
                 >
                     <CopyButton text={message.content} />
@@ -229,6 +230,7 @@ export default function AskView() {
     const [animateSidebar, setAnimateSidebar] = useState(false); // off until restored, so a saved state doesn't animate in
     const [showJump, setShowJump] = useState(false);
     const [greeting, setGreeting] = useState('Hello');
+    const rootRef = useRef(null);
     const inputRef = useRef(null);
     const scrollRef = useRef(null);
     const contentRef = useRef(null);
@@ -287,6 +289,22 @@ export default function AskView() {
         } catch {}
     }, [collapsed, restored]);
 
+    // Phone keyboard: dvh ignores it (always on iOS, by default on Android), which leaves the composer hidden
+    // behind the keys. While it is open, fit the page to what is really visible; data-kb drops the extras.
+    useEffect(() => {
+        const vv = window.visualViewport;
+        if (!vv) return;
+        const fit = () => {
+            const root = rootRef.current;
+            const open = vv.scale < 1.05 && window.innerHeight - vv.height > 120; // the address bar alone is under 120px
+            root.style.height = open ? `${vv.height}px` : '';
+            root.toggleAttribute('data-kb', open);
+            if (open) window.scrollTo(0, 0); // undo the pan iOS adds to show the field
+        };
+        vv.addEventListener('resize', fit);
+        return () => vv.removeEventListener('resize', fit);
+    }, []);
+
     // Follow the conversation as it grows (new messages, typewriter) unless the user scrolled up to read.
     useEffect(() => {
         const el = scrollRef.current;
@@ -296,6 +314,7 @@ export default function AskView() {
             if (stickRef.current) el.scrollTop = el.scrollHeight;
         });
         ro.observe(content);
+        ro.observe(el); // the keyboard shrinks it
         return () => ro.disconnect();
     }, [hasMessages]);
 
@@ -321,6 +340,8 @@ export default function AskView() {
         lastTopRef.current = 0;
         setShowJump(false);
     };
+
+    useBackToClose(drawerOpen, () => setDrawerOpen(false));
 
     // Mobile drawer: focus into it on open, Escape closes and hands focus back to the toggle.
     useEffect(() => {
@@ -459,9 +480,9 @@ export default function AskView() {
         />
     );
     const footnote = (
-        <p className="mt-2.5 text-center text-xs text-muted">
+        <p className="mt-2.5 text-center text-xs text-muted group-data-kb/ask:hidden">
             Answers come from {firstName}’s portfolio data and can be wrong — confirm details by{' '}
-            <a href={`mailto:${profile.email}`} className={`rounded-sm underline decoration-line underline-offset-4 transition-colors hover:text-text ${focusRing}`}>
+            <a href={`mailto:${profile.email}`} className={`rounded-sm py-3 underline decoration-line underline-offset-4 transition-colors hover:text-text ${focusRing}`}>
                 email
             </a>
             .
@@ -471,10 +492,10 @@ export default function AskView() {
     const lastAssistantIndex = messages.findLastIndex((m) => m.role === 'assistant');
 
     return (
-        <div className="flex h-[100dvh] flex-col overflow-hidden">
+        <div ref={rootRef} className="group/ask flex h-[100dvh] flex-col overflow-hidden data-kb:[&>header]:hidden">
             <Navbar links={navLinks} />
 
-            <main id="main-content" className="mx-auto flex min-h-0 w-full max-w-[80rem] flex-1 flex-col pt-20 md:px-6 md:pb-6">
+            <main id="main-content" className="mx-auto flex min-h-0 w-full max-w-[80rem] flex-1 flex-col pt-20 group-data-kb/ask:pt-0 md:px-6 md:pb-6 [@media(max-height:500px)]:pb-0">
                 <h1 className="sr-only">Ask {firstName}</h1>
                 <p className="sr-only" role="status" aria-live="polite">
                     {announcement}
@@ -506,7 +527,7 @@ export default function AskView() {
                     />
 
                     <section aria-label="Chat" className="flex min-w-0 flex-1 flex-col">
-                        <header className="flex h-14 shrink-0 items-center gap-2 px-2 md:px-4">
+                        <header className="flex h-14 shrink-0 items-center gap-2 px-2 md:px-4 [@media(max-height:500px)]:group-data-kb/ask:hidden">
                             <button
                                 ref={toggleRef}
                                 type="button"
@@ -521,7 +542,7 @@ export default function AskView() {
                             <p className="min-w-0 flex-1 truncate px-1 text-sm font-medium text-text">{active?.title || 'New chat'}</p>
                             <Link
                                 href="/"
-                                className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 text-sm text-muted transition-colors hover:border-purple-bright hover:text-text md:h-9 ${focusRing}`}
+                                className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 text-sm text-muted transition-colors hover:border-purple-bright hover:text-text md:h-9 pointer-coarse:h-11 ${focusRing}`}
                             >
                                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                                 Portfolio
@@ -530,8 +551,8 @@ export default function AskView() {
 
                         {!hasMessages ? (
                             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6">
-                                <div className="m-auto w-full max-w-[44rem] py-6">
-                                    <motion.div {...fade(0)} className="mb-8 text-center md:mb-10">
+                                <div className="m-auto w-full max-w-[44rem] py-6 [@media(max-height:500px)]:py-2">
+                                    <motion.div {...fade(0)} className="mb-8 text-center md:mb-10 [@media(max-height:500px)]:mb-5 [@media(max-height:500px)]:group-data-kb/ask:hidden">
                                         <h2 className="flex items-center justify-center gap-3 font-serif text-[2.6rem] leading-none text-text md:text-6xl">
                                             <Logo className="h-9 w-9 shrink-0 text-text md:h-12 md:w-12" />
                                             {greeting}
@@ -580,12 +601,12 @@ export default function AskView() {
                                             {thinking && <Typing />}
 
                                             {shownFailure && (
-                                                <div className="ml-[2.625rem] flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-elev px-3.5 py-2.5 text-sm text-muted">
+                                                <div className="flex flex-wrap items-center gap-x-3 md:ml-[2.625rem] gap-y-2 rounded-xl border border-line bg-elev px-3.5 py-2.5 text-sm text-muted">
                                                     <span className="min-w-0 flex-1">{FAILURE_TEXT[shownFailure.kind]}</span>
                                                     <button
                                                         type="button"
                                                         onClick={retry}
-                                                        className={`inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-text transition-colors hover:border-purple-bright md:h-8 ${focusRing}`}
+                                                        className={`inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-4 text-sm text-text transition-colors hover:border-purple-bright md:h-8 md:px-3 pointer-coarse:h-11 ${focusRing}`}
                                                     >
                                                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                                                         Retry
@@ -597,7 +618,7 @@ export default function AskView() {
                                                 <motion.ul
                                                     {...(reduce ? {} : { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.3, ease } })}
                                                     aria-label="Suggested follow-up questions"
-                                                    className="-mt-3 ml-[2.625rem] flex flex-wrap gap-2"
+                                                    className="-mt-3 flex flex-wrap gap-2 md:ml-[2.625rem]"
                                                 >
                                                     {followUps.map((q) => (
                                                         <li key={q}>
@@ -617,7 +638,7 @@ export default function AskView() {
                                         onClick={jumpToLatest}
                                         inert={!showJump}
                                         tabIndex={showJump ? 0 : -1}
-                                        className={`absolute bottom-3 left-1/2 inline-flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-full border border-line bg-elev px-3.5 text-sm text-text shadow-card transition-[opacity,translate] duration-300 hover:bg-surface motion-reduce:transition-none ${focusRing} ${
+                                        className={`absolute bottom-3 left-1/2 inline-flex h-11 -translate-x-1/2 items-center gap-1.5 rounded-full border border-line bg-elev px-3.5 text-sm text-text shadow-card transition-[opacity,translate] duration-300 hover:bg-surface motion-reduce:transition-none md:h-9 pointer-coarse:h-11 ${focusRing} ${
                                             showJump ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'
                                         }`}
                                     >
@@ -625,8 +646,8 @@ export default function AskView() {
                                         Jump to latest
                                     </button>
                                 </div>
-                                <div className="shrink-0 px-4 pb-4 md:pb-5">
-                                    <div className="mx-auto max-w-[44rem]">
+                                <div className="shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] group-data-kb/ask:pb-2 md:pb-5 [@media(max-height:500px)]:pb-2">
+                                    <div className="mx-auto max-w-[44rem] [@media(max-height:500px)]:[&>p]:hidden">
                                         {composer}
                                         {footnote}
                                     </div>

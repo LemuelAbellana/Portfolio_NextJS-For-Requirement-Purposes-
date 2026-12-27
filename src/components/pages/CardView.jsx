@@ -104,6 +104,7 @@ async function copyText(text) {
         await navigator.clipboard.writeText(text);
         return true;
     } catch {
+        window.prompt('Copy this link:', text); // clipboard blocked, e.g. in some in-app browsers
         return false;
     }
 }
@@ -210,6 +211,12 @@ export default function CardView({ profile }) {
     };
 
     const flip = () => setFlipped((f) => !f);
+    // On phones the tile sits below the card: bring the card back so the QR is actually seen.
+    const flipInView = () => {
+        flip();
+        const smooth = prefersReducedMotion() ? 'auto' : 'smooth';
+        tiltRef.current?.parentElement.scrollIntoView({ block: window.innerHeight < 600 ? 'center' : 'nearest', behavior: smooth });
+    };
     const onCardKey = (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -271,13 +278,13 @@ export default function CardView({ profile }) {
                         <BackLink href="/" section="Card" />
                     </div>
 
-                    <div className="mx-auto mt-6 grid max-w-[56rem] gap-12 md:mt-10 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start md:gap-16">
+                    <div className="mx-auto mt-6 grid max-w-[56rem] grid-cols-1 gap-12 md:mt-10 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start md:gap-16">
                         {/* ---------- The card ---------- */}
-                        <div className="mx-auto w-full max-w-[22rem] md:sticky md:top-28">
+                        <div className="mx-auto w-full max-w-[22rem] md:sticky md:top-28 [@media(max-height:600px)]:static">
                             <h1 className="sr-only">
                                 {profile.name} — digital business card
                             </h1>
-                            <div className="[perspective:1600px]" onPointerMove={onMove} onPointerLeave={onLeave}>
+                            <div className="scroll-mt-24 [perspective:1600px]" onPointerMove={onMove} onPointerLeave={onLeave}>
                                 <div
                                     ref={tiltRef}
                                     className="group transition-transform duration-300 ease-out [transform-style:preserve-3d] motion-reduce:transition-none"
@@ -312,7 +319,7 @@ export default function CardView({ profile }) {
                                                 <div className="relative flex h-full flex-col p-6 sm:p-7">
                                                     <div className="flex items-start justify-between">
                                                         <Logo className="h-12 w-12" />
-                                                        <span className="font-mono text-[0.65rem] uppercase tracking-[0.28em] text-muted">Digital card</span>
+                                                        <span className="font-mono text-xs uppercase tracking-[0.2em] lg:text-[0.65rem] lg:tracking-[0.28em] text-muted">Digital card</span>
                                                     </div>
 
                                                     <div className="mt-auto">
@@ -321,9 +328,9 @@ export default function CardView({ profile }) {
                                                             <span className="block text-gold-text">{lastName}</span>
                                                         </p>
                                                         <p className="mt-4 text-sm font-semibold text-text">{profile.title}</p>
-                                                        <p className="mt-1 text-xs leading-relaxed text-muted">{playerCard.offer}</p>
+                                                        <p className="mt-1 text-sm leading-relaxed text-muted lg:text-xs lg:leading-relaxed">{playerCard.offer}</p>
                                                         <div className="trim-thin mt-5" />
-                                                        <div className="mt-4 flex items-center justify-between font-mono text-[0.65rem] uppercase tracking-[0.24em]">
+                                                        <div className="mt-4 flex items-center justify-between font-mono text-xs uppercase tracking-[0.16em] lg:text-[0.65rem] lg:tracking-[0.24em]">
                                                             <span className="inline-flex items-center gap-2 text-gold-text">
                                                                 <NfcGlyph className="h-4 w-4" />
                                                                 Tap or scan
@@ -344,7 +351,7 @@ export default function CardView({ profile }) {
                                                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={sheen} />
 
                                                 <div className="relative flex h-full flex-col items-center p-6 text-center sm:p-7">
-                                                    <p className="font-mono text-[0.65rem] uppercase tracking-[0.28em] text-gold-text">Scan to open</p>
+                                                    <p className="font-mono text-xs uppercase tracking-[0.2em] lg:text-[0.65rem] lg:tracking-[0.28em] text-gold-text">Scan to open</p>
                                                     {/* Always dark-on-light (both themes) — inverted codes fail on some scanners. */}
                                                     <div className="my-auto w-full rounded-2xl bg-[var(--on-purple)] p-1 shadow-card">
                                                         <svg viewBox={`0 0 ${qr.size} ${qr.size}`} className="block h-auto w-full" role="img" aria-label={`QR code for ${prettyUrl}`}>
@@ -363,7 +370,7 @@ export default function CardView({ profile }) {
                                                         </svg>
                                                     </div>
                                                     <p className="break-all font-mono text-xs text-text">{prettyUrl}</p>
-                                                    <p className="mt-2 font-mono text-[0.6rem] uppercase tracking-[0.24em] text-muted">Tap the card to flip</p>
+                                                    <p className="mt-2 font-mono text-xs uppercase tracking-[0.16em] lg:text-[0.6rem] lg:tracking-[0.24em] text-muted">Tap the card to flip</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -393,7 +400,7 @@ export default function CardView({ profile }) {
                                 </div>
                                 <ul data-rise aria-label="Quick actions" className="grid grid-cols-3 gap-2 sm:gap-3">
                                     <li>
-                                        <Tile onClick={flip} icon={flipped ? RotateCcw : QrCode} label={flipped ? 'Show front' : 'Show QR'} aria-pressed={flipped} />
+                                        <Tile onClick={flipInView} icon={flipped ? RotateCcw : QrCode} label={flipped ? 'Show front' : 'Show QR'} aria-pressed={flipped} />
                                     </li>
                                     {profile.email && (
                                         <li>
@@ -425,7 +432,7 @@ export default function CardView({ profile }) {
                             {/* 3 · Socials */}
                             {socials.length > 0 && (
                                 <section data-rise aria-labelledby="socials-title">
-                                    <h2 id="socials-title" className="font-mono text-[0.7rem] uppercase tracking-[0.28em] text-muted">
+                                    <h2 id="socials-title" className="font-mono text-xs uppercase tracking-[0.28em] lg:text-[0.7rem] text-muted">
                                         Socials
                                     </h2>
                                     <ul className="mt-3 grid grid-cols-2 gap-x-6">

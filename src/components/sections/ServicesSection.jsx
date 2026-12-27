@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowRight, ArrowUpRight, Plus } from 'lucide-react';
 import SectionHeader from '@/components/ui/SectionHeader';
 import Logo from '@/components/ui/Logo';
-import { gsap, prefersReducedMotion } from '@/lib/gsap';
+import { gsap, ScrollTrigger, prefersReducedMotion } from '@/lib/gsap';
 import { process, processIntro, services, servicesIntro } from '@/data/services';
 
 // Scroll to the contact form and pre-select this service in its dropdown.
@@ -209,7 +210,7 @@ function Playbook() {
                 <h3 className="mt-3 font-display text-4xl uppercase leading-none text-text md:text-5xl">{processIntro.title}</h3>
             </div>
 
-            {/* Perspective stages: the court (md+) and the step list (mobile) rise from the floor as you scroll */}
+            {/* md+: the court rises from the floor as you scroll. Without a court, the step list does. */}
             {showCourt && (
                 <div data-court-stage className="hidden [perspective:1600px] md:block">
                     <Court />
@@ -223,10 +224,10 @@ function Playbook() {
                     <span
                         aria-hidden="true"
                         data-process-rail
-                        className={`absolute bottom-2 left-[19px] top-5 w-0.5 origin-top bg-gold ${showCourt ? 'md:hidden' : ''}`}
+                        className={`absolute bottom-2 left-[19px] top-5 w-0.5 origin-top will-change-transform bg-gold ${showCourt ? 'md:hidden' : ''}`}
                     />
                     {process.map((item) => (
-                        <li key={item.step} className={`relative pl-16 ${showCourt ? 'md:px-4 md:text-center' : ''}`}>
+                        <li key={item.step} className={`rise relative pl-16 ${showCourt ? 'md:px-4 md:text-center' : ''}`}>
                             <span
                                 aria-hidden="true"
                                 className={`absolute left-0 top-0 grid h-10 w-10 place-items-center rounded-full bg-gold font-display text-lg text-on-gold ring-4 ring-bg ${showCourt ? 'md:hidden' : ''}`}
@@ -262,11 +263,11 @@ function ServiceDetail({ service }) {
             </ol>
 
             <dl className="mt-6 grid grid-cols-[7rem_1fr] gap-x-4 gap-y-3 text-sm">
-                <dt className="pt-px font-mono text-[11px] uppercase tracking-[0.22em] text-muted">Stack</dt>
-                <dd className="font-mono text-[13px] text-text">{service.stack.join(' · ')}</dd>
+                <dt className="pt-px font-mono text-[0.75rem] uppercase lg:text-[11px] tracking-[0.22em] text-muted">Stack</dt>
+                <dd className="font-mono text-[0.875rem] text-text lg:text-[13px]">{service.stack.join(' · ')}</dd>
                 {service.proof && (
                     <>
-                        <dt className="pt-px whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.22em] text-muted">In practice</dt>
+                        <dt className="pt-px whitespace-nowrap font-mono text-[0.75rem] uppercase tracking-[0.16em] lg:text-[11px] lg:tracking-[0.22em] text-muted">In practice</dt>
                         <dd className="leading-relaxed text-muted">{service.proof}</dd>
                     </>
                 )}
@@ -306,14 +307,11 @@ export default function ServicesSection() {
         const mm = gsap.matchMedia(root);
 
         // Rows tilt up from leaning toward the viewer (scrubbed, staggered). The stagger is spread over a fixed
-        // budget so any number of services settles within the same scroll distance; with `cols` > 1 (md grid)
-        // each visual row of cards rises together.
-        const rows = (angle, y, z, cols = 1) => {
-            const lines = Math.ceil(services.length / cols);
-            const each = lines > 1 ? Math.min(0.25, 1.4 / (lines - 1)) : 0;
-            return gsap.fromTo(
+        // budget so any number of services settles within the same scroll distance. Below lg they use .rise.
+        mm.add('(min-width: 1024px)', () => {
+            gsap.fromTo(
                 '[data-service-row]',
-                { rotateX: angle, y, z, opacity: 0, transformOrigin: '50% 100%' },
+                { rotateX: -25, y: 60, z: -120, opacity: 0, transformOrigin: '50% 100%' },
                 {
                     rotateX: 0,
                     y: 0,
@@ -321,11 +319,11 @@ export default function ServicesSection() {
                     opacity: 1,
                     duration: 1,
                     ease: 'sine.inOut',
-                    stagger: (i) => Math.floor(i / cols) * each,
+                    stagger: services.length > 1 ? Math.min(0.25, 1.4 / (services.length - 1)) : 0,
                     scrollTrigger: { trigger: '[data-service-list]', start: 'top 88%', end: 'top 30%', scrub: 0.9 },
                 }
             );
-        };
+        });
         // Lift a plane from lying back (hinged on its bottom edge) to flat; optionally tip it away on exit.
         const rise = (target, trigger, { angle, z = 0, end, exit }) => {
             const tl = gsap.timeline({ scrollTrigger: { trigger, start: 'top bottom', end: exit ? 'bottom top' : end, scrub: 1 } });
@@ -340,15 +338,9 @@ export default function ServicesSection() {
             }
         };
 
-        mm.add('(min-width: 768px) and (max-width: 1023px)', () => rows(-25, 60, -120, 2));
-        mm.add('(min-width: 1024px)', () => rows(-25, 60, -120));
         mm.add('(min-width: 768px)', () => {
             if (showCourt) rise('[data-court-svg]', '[data-court-stage]', { angle: 55, z: -200, exit: true });
             else rise('[data-steps]', '[data-steps-stage]', { angle: 20, end: 'top 40%' });
-        });
-        mm.add('(max-width: 767px)', () => {
-            rows(-12, 30, 0);
-            rise('[data-steps]', '[data-steps-stage]', { angle: 20, end: 'top 40%' });
         });
 
         // Mobile (or no court): the vertical route fills as you scroll.
@@ -406,34 +398,40 @@ export default function ServicesSection() {
     useLayoutEffect(() => {
         if (prefersReducedMotion()) return;
         const mm = gsap.matchMedia(root);
-        const scene = (desktop) => {
+        // lg only: below it this means redrawing a layer several screens tall on every frame.
+        mm.add('(min-width: 1024px)', () => {
             const wrap = root.current.querySelector('[data-scene]');
             const title = root.current.querySelector('#services-title');
             const kicker = title?.previousElementSibling; // number + eyebrow row of SectionHeader
-            const k = desktop ? 1 : 0.5; // mobile: half the motion range
-            const vh = () => window.innerHeight;
 
             const enter = gsap.timeline({
                 defaults: { ease: 'sine.out' },
                 scrollTrigger: { trigger: root.current, start: 'top bottom', end: 'top 45%', scrub: 0.8, invalidateOnRefresh: true },
             });
-            enter.fromTo(wrap, { y: 24 * k, opacity: 0.65 }, { y: 0, opacity: 1, duration: 1 }, 0);
+            enter.fromTo(wrap, { y: 24, opacity: 0.65 }, { y: 0, opacity: 1, duration: 1 }, 0);
             if (kicker) enter.fromTo(kicker, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55 }, 0.05);
 
             const exit = gsap.timeline({
                 defaults: { ease: 'sine.in' },
-                scrollTrigger: { trigger: root.current, start: 'bottom 45%', end: 'bottom top', scrub: 0.8, invalidateOnRefresh: true },
+                scrollTrigger: {
+                    trigger: root.current,
+                    start: 'bottom 45%',
+                    end: 'bottom top',
+                    scrub: 0.8,
+                    invalidateOnRefresh: true,
+                    // Only while leaving: the browser then scales one finished picture instead of redrawing it.
+                    onToggle: (self) => (wrap.style.willChange = self.isActive ? 'transform, opacity' : ''),
+                },
             });
-            const exitOrigin = () => `50% ${wrap.offsetHeight - vh() * 0.25}px`;
-            exit.fromTo(wrap, { scale: 1, opacity: 1, transformOrigin: exitOrigin }, { scale: 1 - 0.06 * k, opacity: 0.5, transformOrigin: exitOrigin, duration: 1, immediateRender: false }, 0).fromTo(
+            const exitOrigin = () => `50% ${wrap.offsetHeight - window.innerHeight * 0.25}px`;
+            exit.fromTo(wrap, { scale: 1, opacity: 1, transformOrigin: exitOrigin }, { scale: 0.94, opacity: 0.5, transformOrigin: exitOrigin, duration: 1, immediateRender: false }, 0);
+            exit.fromTo(
                 '[data-scene-vignette]',
                 { opacity: 0 },
                 { opacity: 0.8, duration: 1, immediateRender: false },
                 0
             );
-        };
-        mm.add('(min-width: 768px)', () => scene(true));
-        mm.add('(max-width: 767px)', () => scene(false));
+        });
         return () => mm.revert();
     }, []);
 
@@ -446,7 +444,14 @@ export default function ServicesSection() {
 
     const current = services[active ?? 0];
     const activate = (i) => isDesktop && setActive(i);
-    const toggle = (i) => setActive((prev) => (isDesktop ? i : prev === i ? null : i));
+    const toggle = (i, button) => {
+        if (isDesktop) return setActive(i);
+        // Opening a row closes the one above it: keep the tapped row under the finger.
+        const top = button.getBoundingClientRect().top;
+        flushSync(() => setActive((prev) => (prev === i ? null : i)));
+        window.scrollBy({ top: button.getBoundingClientRect().top - top, behavior: 'instant' });
+        ScrollTrigger.refresh(true); // the sections below moved; waits until scrolling stops
+    };
 
     return (
         <section ref={root} id="services" className="section" aria-labelledby="services-title">
@@ -465,7 +470,7 @@ export default function ServicesSection() {
                                 <li
                                     key={service.id}
                                     data-service-row
-                                    className={`relative border-b border-line ${i < 2 ? 'md:border-t lg:border-t-0' : ''}`}
+                                    className={`rise relative border-b border-line ${i < 2 ? 'md:border-t lg:border-t-0' : ''}`}
                                 >
                                     <h3>
                                         <button
@@ -475,7 +480,7 @@ export default function ServicesSection() {
                                             aria-controls={isDesktop ? 'service-detail' : `service-${service.id}`}
                                             onMouseEnter={() => activate(i)}
                                             onFocus={() => activate(i)}
-                                            onClick={() => toggle(i)}
+                                            onClick={(e) => toggle(i, e.currentTarget)}
                                             className="group flex w-full items-center gap-5 py-6 text-left lg:gap-8"
                                         >
                                             <span
@@ -510,7 +515,7 @@ export default function ServicesSection() {
                                         role="region"
                                         aria-labelledby={`service-tab-${service.id}`}
                                         inert={!open}
-                                        className={`grid transition-[grid-template-rows] duration-300 lg:hidden ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+                                        className={`grid transition-opacity duration-300 lg:hidden ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'}`}
                                     >
                                         <div className="overflow-hidden">
                                             <div className="pb-8">

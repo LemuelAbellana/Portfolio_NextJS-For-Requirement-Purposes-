@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import Image from 'next/image';
 import { ArrowUpRight, ExternalLink, Github } from 'lucide-react';
 import { gsap, prefersReducedMotion } from '@/lib/gsap';
 
@@ -47,13 +48,13 @@ export function ProjectMedia({ project, className = '', initialsClassName = 'tex
     if (!src || broken) return <ProjectPlaceholder project={project} className={className} initialsClassName={initialsClassName} />;
 
     return (
-        <img
+        <Image
             src={src}
             alt={`${project.name} preview`}
-            loading="lazy"
-            decoding="async"
+            fill
+            sizes="(max-width: 639px) 100vw, 75vw" // wider than the frame: object-cover crops the sides
             onError={() => setBroken(true)}
-            className={`absolute inset-0 h-full w-full object-cover ${className}`}
+            className={`object-cover ${className}`}
             {...imgProps}
         />
     );
@@ -167,20 +168,22 @@ export default function ProjectCard({ project, onOpen, index }) {
             <div className="relative isolate aspect-[16/10] overflow-hidden rounded-2xl border border-line bg-elev transition-colors duration-300 group-hover:border-purple-bright/70">
                 <ProjectMedia
                     project={project}
+                    loading={index < 3 ? 'eager' : 'lazy'}
+                    sizes="(max-width: 639px) 100vw, (max-width: 1279px) 60vw, 35rem"
                     initialsClassName="text-[clamp(4rem,9vw,6rem)]"
                     className="transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                 />
                 <FollowChip ref={chipRef} />
             </div>
 
-            <div className="flex flex-1 flex-col pt-5">
-                <p className="flex items-center gap-3 font-mono text-[0.7rem] uppercase tracking-[0.2em] text-muted">
+            <div className="flex flex-1 flex-col pt-4 lg:pt-5">
+                <p className="flex items-center gap-3 font-mono text-xs uppercase tracking-[0.2em] text-muted lg:text-[0.7rem]">
                     {index !== undefined && <span className="text-gold-text">{pad(index + 1)}</span>}
                     <span aria-hidden="true" className="h-px w-6 bg-line" />
                     <span className="text-purple-text">{project.category}</span>
                 </p>
 
-                <h2 className="mt-3 font-display text-2xl uppercase leading-[0.95] tracking-tight text-text md:text-[1.75rem]">
+                <h2 className="mt-2.5 font-display text-[1.625rem] uppercase leading-[0.95] tracking-tight text-text md:text-[1.75rem] lg:mt-3">
                     <button
                         type="button"
                         onClick={() => onOpen?.(project)}
@@ -192,11 +195,11 @@ export default function ProjectCard({ project, onOpen, index }) {
                     </button>
                 </h2>
 
-                <p className="mt-2 line-clamp-1 text-sm text-muted" title={project.description}>
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted lg:line-clamp-1 lg:leading-[1.25rem]" title={project.description}>
                     {project.description}
                 </p>
 
-                <ul className="mt-4 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[0.68rem] uppercase tracking-[0.12em] text-muted" aria-label="Technologies and topics">
+                <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.06em] text-muted lg:mt-4 lg:text-[0.68rem] lg:tracking-[0.12em]" aria-label="Technologies and topics">
                     {project.tags.map((tag, i) => (
                         <li key={tag} className="flex items-center gap-3">
                             {i > 0 && <span aria-hidden="true" className="h-1 w-1 rounded-full bg-line" />}
@@ -206,7 +209,7 @@ export default function ProjectCard({ project, onOpen, index }) {
                 </ul>
 
                 {(project.live || project.github) && (
-                    <div className="mt-auto flex flex-wrap gap-2 pt-5">
+                    <div className="mt-auto flex flex-wrap gap-2 pt-4 lg:pt-5">
                         <ProjectLinks project={project} />
                     </div>
                 )}

@@ -56,10 +56,11 @@ export default function AchievementsGalleryView({ profile }) {
                             Recognition
                         </p>
                         <div data-head className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-2">
-                            <h1 className="font-display text-[clamp(3.25rem,10vw,8.5rem)] uppercase leading-[0.88] tracking-tight text-text">
+                            <h1 className="font-display text-[clamp(3.25rem,10vw,8.5rem)] max-sm:text-[12.5vw] uppercase leading-[0.88] tracking-tight text-text">
                                 The <span className="text-gold-text">trophy room</span>
+                                <sup aria-hidden="true" className="text-outline top-0 ml-2 align-top text-[0.32em] leading-none md:hidden">{pad(achievements.length)}</sup>
                             </h1>
-                            <span aria-hidden="true" className="text-outline pb-[0.08em] font-display text-[clamp(3rem,8vw,7rem)] leading-[0.88]">
+                            <span aria-hidden="true" className="text-outline hidden pb-[0.08em] font-display text-[clamp(3rem,8vw,7rem)] leading-[0.88] md:block">
                                 {pad(achievements.length)}
                             </span>
                         </div>
@@ -78,25 +79,25 @@ export default function AchievementsGalleryView({ profile }) {
                                         type="button"
                                         aria-pressed={on}
                                         onClick={() => setFilter(cat)}
-                                        className={`inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-full border px-5 text-sm font-semibold transition ${
+                                        className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 sm:gap-2.5 sm:px-5 text-sm font-semibold transition ${
                                             on ? 'border-gold bg-gold text-on-gold' : 'border-line bg-surface text-text hover:border-purple-bright hover:text-purple-text'
                                         }`}
                                     >
                                         {cat}
-                                        <span className={`font-mono text-[0.7rem] leading-none ${on ? 'text-on-gold/70' : 'text-purple-text'}`}>{countFor(cat)}</span>
+                                        <span className={`font-mono text-xs leading-none lg:text-[0.7rem] ${on ? 'text-on-gold/70' : 'text-purple-text'}`}>{countFor(cat)}</span>
                                     </button>
                                 );
                             })}
                         </div>
-                        <p className="font-mono text-[0.7rem] uppercase tracking-[0.2em] text-muted" aria-live="polite">
+                        <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted lg:text-[0.7rem]" aria-live="polite">
                             Showing <span className="text-text">{pad(items.length)}</span> / {pad(achievements.length)}
                         </p>
                     </div>
 
-                    <ul ref={gridRef} className="mt-8 grid auto-rows-[19rem] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <ul ref={gridRef} className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:mt-8 lg:auto-rows-[19rem] lg:gap-4">
                         {items.map((item, i) => (
                             <li key={item.title} data-card>
-                                <TrophyCard item={item} number={pad(i + 1)} onOpen={() => open(i)} className="h-full" />
+                                <TrophyCard item={item} number={pad(i + 1)} onOpen={() => open(i)} captionBelow className="h-full" />
                             </li>
                         ))}
                     </ul>
@@ -104,7 +105,7 @@ export default function AchievementsGalleryView({ profile }) {
                     <section aria-labelledby="achievements-cta" className="mt-20 rounded-2xl border border-line bg-elev px-6 py-10 transition-colors duration-300 hover:border-text/20 sm:px-10 md:py-14">
                         <div className="flex flex-col items-start gap-8 md:flex-row md:items-end md:justify-between md:gap-12">
                             <div className="max-w-2xl">
-                                <p className="font-mono text-[0.7rem] uppercase tracking-[0.28em] text-muted">Next step</p>
+                                <p className="font-mono text-xs uppercase tracking-[0.28em] text-muted lg:text-[0.7rem]">Next step</p>
                                 <h2 id="achievements-cta" className="mt-4 font-display text-[clamp(2.25rem,5vw,3.75rem)] uppercase leading-[0.95] tracking-tight text-text">
                                     Want this energy <span className="text-gold-text">on your team?</span>
                                 </h2>

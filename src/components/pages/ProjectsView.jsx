@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, ArrowUpRight, LayoutGrid, List, Search, X } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
@@ -12,6 +13,7 @@ import CaseStudyModal from '@/components/ui/CaseStudyModal';
 import { projects } from '@/data/projects';
 import { profile } from '@/data/profile';
 import { navLinks } from '@/data/site';
+import { prefersReducedMotion } from '@/lib/gsap';
 
 // Everything below is derived from the data, never typed in by hand.
 const categoryCounts = projects.reduce((acc, p) => acc.set(p.category, (acc.get(p.category) ?? 0) + 1), new Map());
@@ -28,21 +30,38 @@ const VIEWS = [
     ['list', 'Index', List],
 ];
 
-/** Mirrors the Navbar's hide-on-scroll-down rule so the sticky filter bar can slide up into its place. */
-function useNavHidden() {
-    const [hidden, setHidden] = useState(false);
+/**
+ * Sticky filter bar. Mirrors the Navbar's hide-on-scroll-down rule and slides up into its place.
+ * It snaps to the new spot and glides there with a transform, without re-rendering the page.
+ */
+function StickyBar({ ref, children }) {
     useEffect(() => {
+        const bar = ref.current;
         let last = window.scrollY;
+        let hidden = false;
+        let glide;
         const onScroll = () => {
             const y = window.scrollY;
             if (Math.abs(y - last) < 6) return;
-            setHidden(y > last && y > 160);
+            const hide = y > last && y > 160;
             last = y;
+            if (hide === hidden) return;
+            hidden = hide;
+            const before = bar.getBoundingClientRect().top;
+            glide?.cancel();
+            bar.style.top = hide ? '0' : '';
+            const shift = before - bar.getBoundingClientRect().top;
+            if (!shift || prefersReducedMotion()) return;
+            glide = bar.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], { duration: 500, easing: 'cubic-bezier(0, 0, 0.2, 1)' });
         };
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => window.removeEventListener('scroll', onScroll);
-    }, []);
-    return hidden;
+    }, [ref]);
+    return (
+        <div ref={ref} className="sticky top-[4.25rem] z-30 border-y border-line bg-bg lg:top-16 lg:bg-bg/85 lg:backdrop-blur-md lg:supports-[backdrop-filter]:bg-bg/70">
+            {children}
+        </div>
+    );
 }
 
 /** Typographic index. On fine pointers a preview follows the cursor (transform only, rAF-throttled). */
@@ -95,7 +114,7 @@ function ProjectIndex({ items, onOpen }) {
 
     return (
         <div onPointerLeave={() => setActive(null)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setActive(null)}>
-            <div aria-hidden="true" className="hidden grid-cols-[4rem_minmax(0,1fr)_8rem_minmax(0,14rem)_2.75rem] gap-6 border-b border-line pb-3 pl-4 font-mono text-[0.65rem] uppercase tracking-[0.24em] text-muted md:grid">
+            <div aria-hidden="true" className="hidden grid-cols-[4rem_minmax(0,1fr)_8rem_minmax(0,14rem)_2.75rem] gap-6 border-b border-line pb-3 pl-4 font-mono text-xs uppercase tracking-[0.24em] text-muted md:grid lg:text-[0.65rem]">
                 <span>No.</span>
                 <span>Project</span>
                 <span>Category</span>
@@ -123,7 +142,7 @@ function ProjectIndex({ items, onOpen }) {
                                 <span className="block font-display text-[clamp(1.5rem,3.4vw,2.75rem)] uppercase leading-[0.95] tracking-tight text-text transition-[color,transform] duration-300 group-hover:translate-x-2 group-hover:text-gold-text motion-reduce:group-hover:translate-x-0">
                                     {project.name}
                                 </span>
-                                <span className="mt-1.5 block font-mono text-[0.65rem] uppercase tracking-[0.2em] text-muted md:hidden">
+                                <span className="mt-1.5 block font-mono text-xs uppercase leading-relaxed tracking-[0.1em] text-muted md:hidden">
                                     {project.category} · {project.role}
                                 </span>
                             </span>
@@ -154,7 +173,7 @@ function ProjectIndex({ items, onOpen }) {
                     >
                         {items.map((project) => (
                             <div key={project.name} className={`absolute inset-0 transition-opacity duration-300 ${active === project.name ? 'opacity-100' : 'opacity-0'}`}>
-                                <ProjectMedia project={project} alt="" loading="eager" initialsClassName="text-8xl" />
+                                <ProjectMedia project={project} alt="" loading="eager" sizes="30rem" initialsClassName="text-8xl" />
                             </div>
                         ))}
                     </div>
@@ -170,10 +189,12 @@ export default function ProjectsView() {
     const [view, setView] = useState('grid');
     const [caseName, setCaseName] = useState(null);
     const [caseOpen, setCaseOpen] = useState(false);
-    const navHidden = useNavHidden();
+    const [searching, setSearching] = useState(false); // phones: the search field has replaced the category chips
     const reduce = useReducedMotion();
     const resultsRef = useRef(null);
     const barRef = useRef(null);
+    const searchRef = useRef(null);
+    const searchButtonRef = useRef(null);
 
     const filtered = useMemo(() => {
         const q = query.trim().toLowerCase();
@@ -214,7 +235,20 @@ export default function ProjectsView() {
         setView(v);
         keepResultsInView();
     };
+    const openSearch = () => {
+        flushSync(() => setSearching(true)); // iOS only opens the keyboard when focus lands inside the tap
+        searchRef.current?.focus();
+    };
+    const clearSearch = () => {
+        flushSync(() => {
+            setQuery('');
+            setSearching(false);
+        });
+        // The clear button is gone now; don't drop keyboard focus with it.
+        (searching ? searchButtonRef : searchRef).current?.focus();
+    };
     const reset = () => {
+        setSearching(false);
         setQuery('');
         setCategory('All');
     };
@@ -228,7 +262,7 @@ export default function ProjectsView() {
     });
 
     return (
-        <div className="relative z-10 min-h-screen text-text">
+        <div className="relative z-10 min-h-svh text-text">
             <Navbar links={navLinks} />
 
             <main id="main-content" className="pt-24 md:pt-32">
@@ -252,8 +286,8 @@ export default function ProjectsView() {
 
                         <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:w-[21rem]">
                             {stats.map(([value, label]) => (
-                                <div key={label} className="flex flex-col-reverse gap-1 bg-bg px-3 py-4 sm:px-4">
-                                    <dt className="font-mono text-[0.6rem] uppercase leading-snug tracking-[0.18em] text-muted sm:text-[0.65rem]">{label}</dt>
+                                <div key={label} className="flex flex-col-reverse gap-1 bg-bg px-2.5 py-4 sm:px-4">
+                                    <dt className="font-mono text-xs uppercase leading-snug text-muted sm:tracking-[0.18em] lg:text-[0.65rem]">{label}</dt>
                                     <dd className="font-display text-3xl leading-none text-purple-text sm:text-4xl">{pad(value)}</dd>
                                 </div>
                             ))}
@@ -261,17 +295,17 @@ export default function ProjectsView() {
                     </div>
                 </header>
 
-                {/* Sticky filter bar — sits under the navbar and slides up when the navbar hides. */}
-                <div
-                    ref={barRef}
-                    className="sticky z-30 border-y border-line bg-bg/85 backdrop-blur-md transition-[top] duration-500 ease-out supports-[backdrop-filter]:bg-bg/70"
-                    style={{ top: navHidden ? 0 : '4rem' }}
-                >
-                    <div className="container-x flex flex-col gap-3 py-3 md:flex-row md:items-center md:gap-4">
+                {/* Sticky filter bar — sits under the navbar and slides up when the navbar hides.
+                    Phones: one row; the search button swaps the chips for the search field. */}
+                <StickyBar ref={barRef}>
+                    <div className="container-x flex items-center gap-2 py-0.5 md:gap-4 md:py-1.5 lg:py-3">
+                        {/* The faded right edge hints that the chips scroll; the end padding keeps the last chip clear of it. */}
                         <div
                             role="group"
                             aria-label="Filter by category"
-                            className="-mx-5 -my-1.5 flex gap-2 overflow-x-auto px-5 py-1.5 [scrollbar-width:none] md:-mx-1.5 md:flex-1 md:px-1.5 [&::-webkit-scrollbar]:hidden"
+                            className={`-ml-5 min-w-0 flex-1 gap-2 overflow-x-auto py-1.5 pl-5 pr-8 [scrollbar-width:none] max-lg:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] md:-mx-1.5 md:-my-1.5 md:flex md:pl-1.5 lg:pr-1.5 [&::-webkit-scrollbar]:hidden ${
+                                searching ? 'hidden' : 'flex'
+                            }`}
                         >
                             {categories.map(([c, count]) => {
                                 const on = category === c;
@@ -281,7 +315,7 @@ export default function ProjectsView() {
                                         type="button"
                                         aria-pressed={on}
                                         onClick={() => chooseCategory(c)}
-                                        className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-4 font-mono text-[0.7rem] uppercase tracking-[0.16em] transition ${
+                                        className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 font-mono text-xs uppercase tracking-[0.06em] transition lg:min-h-10 lg:px-4 lg:text-[0.7rem] lg:tracking-[0.16em] ${
                                             on ? 'border-gold bg-gold text-on-gold' : 'border-line text-muted hover:border-purple-bright hover:text-text'
                                         }`}
                                     >
@@ -292,54 +326,68 @@ export default function ProjectsView() {
                             })}
                         </div>
 
-                        <div className="flex items-center gap-2">
-                            <label className="relative block min-w-0 flex-1 md:w-64 md:flex-none">
-                                <span className="sr-only">Search projects</span>
-                                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-                                <input
-                                    type="search"
-                                    value={query}
-                                    onChange={(e) => setQuery(e.target.value)}
-                                    onKeyDown={(e) => e.key === 'Escape' && query && setQuery('')}
-                                    placeholder="Search name, tech, role…"
-                                    className="min-h-10 w-full rounded-full border border-line bg-surface pl-10 pr-4 text-sm text-text placeholder:text-muted focus:border-gold [&::-webkit-search-cancel-button]:hidden"
-                                />
-                                {query && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setQuery('')}
-                                        aria-label="Clear search"
-                                        className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:text-gold-text"
-                                    >
-                                        <X className="h-4 w-4" aria-hidden="true" />
-                                    </button>
-                                )}
-                            </label>
+                        {!searching && (
+                            <button
+                                type="button"
+                                ref={searchButtonRef}
+                                onClick={openSearch}
+                                aria-label="Search projects"
+                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-text md:hidden"
+                            >
+                                <Search className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                        )}
+                        <label className={`relative min-w-0 flex-1 md:block md:w-64 md:flex-none ${searching ? 'block' : 'hidden'}`}>
+                            <span className="sr-only">Search projects</span>
+                            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+                            <input
+                                ref={searchRef}
+                                type="search"
+                                value={query}
+                                onChange={(e) => {
+                                    setQuery(e.target.value);
+                                    keepResultsInView();
+                                }}
+                                onKeyDown={(e) => e.key === 'Escape' && clearSearch()}
+                                placeholder="Search name, tech, role…"
+                                className="min-h-11 w-full rounded-full border border-line bg-surface pl-10 pr-11 text-base text-text text-ellipsis placeholder:text-muted focus:border-gold lg:min-h-10 lg:pr-4 lg:text-sm [&::-webkit-search-cancel-button]:hidden"
+                            />
+                            {(query || searching) && (
+                                <button
+                                    type="button"
+                                    onClick={clearSearch}
+                                    aria-label="Clear search"
+                                    className={`absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:text-gold-text lg:right-1 lg:h-8 lg:w-8 ${query ? '' : 'md:hidden'}`}
+                                >
+                                    <X className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                            )}
+                        </label>
 
-                            <div role="group" aria-label="Layout" className="flex shrink-0 rounded-full border border-line p-0.5">
-                                {VIEWS.map(([v, label, Icon]) => (
-                                    <button
-                                        key={v}
-                                        type="button"
-                                        aria-pressed={view === v}
-                                        onClick={() => chooseView(v)}
-                                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 font-mono text-[0.65rem] uppercase tracking-[0.16em] transition ${
-                                            view === v ? 'bg-text text-bg' : 'text-muted hover:text-text'
-                                        }`}
-                                    >
-                                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                                        <span className="hidden sm:inline">{label}</span>
-                                        <span className="sr-only sm:hidden">{label}</span>
-                                    </button>
-                                ))}
-                            </div>
+                        {/* Phones show only the layout you can switch to. */}
+                        <div role="group" aria-label="Layout" className="flex shrink-0 rounded-full border border-line md:p-0.5">
+                            {VIEWS.map(([v, label, Icon]) => (
+                                <button
+                                    key={v}
+                                    type="button"
+                                    aria-pressed={view === v}
+                                    aria-label={`${label} layout`}
+                                    onClick={() => chooseView(v)}
+                                    className={`inline-flex h-[2.625rem] items-center justify-center gap-1.5 rounded-full font-mono text-xs uppercase tracking-[0.16em] transition max-md:w-[2.625rem] md:h-10 md:px-3 lg:h-9 lg:text-[0.65rem] ${
+                                        view === v ? 'bg-text text-bg max-md:hidden' : 'text-muted hover:text-text'
+                                    }`}
+                                >
+                                    <Icon className="h-4 w-4 lg:h-3.5 lg:w-3.5" aria-hidden="true" />
+                                    <span className="hidden md:inline">{label}</span>
+                                </button>
+                            ))}
                         </div>
                     </div>
-                </div>
+                </StickyBar>
 
                 {/* Results */}
-                <section ref={resultsRef} aria-label="Projects" className="container-x scroll-mt-44 pt-8 md:scroll-mt-32 md:pt-10">
-                    <p className="mb-8 font-mono text-[0.7rem] uppercase tracking-[0.22em] text-muted" aria-live="polite">
+                <section ref={resultsRef} aria-label="Projects" className="container-x scroll-mt-32 pt-6 md:pt-10">
+                    <p className="mb-6 font-mono text-xs lg:mb-8 lg:text-[0.7rem] uppercase tracking-[0.22em] text-muted" aria-live="polite">
                         Showing <span className="text-gold-text">{pad(filtered.length)}</span> of {pad(projects.length)}
                         {category !== 'All' && <> · {category}</>}
                         {query.trim() && <> · “{query.trim()}”</>}
@@ -357,7 +405,7 @@ export default function ProjectsView() {
                             </Button>
                         </div>
                     ) : view === 'grid' ? (
-                        <ul key={listKey} className="grid gap-x-8 gap-y-14 sm:grid-cols-2 xl:grid-cols-3">
+                        <ul key={listKey} className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:gap-y-14 xl:grid-cols-3">
                             {filtered.map((project, i) => (
                                 <motion.li key={project.name} {...enter(i)}>
                                     <ProjectCard project={project} index={numberOf.get(project.name)} onOpen={openCase} />
@@ -373,10 +421,10 @@ export default function ProjectsView() {
 
                 {/* Closing CTA */}
                 <div className="container-x pb-24">
-                    <section aria-labelledby="projects-cta" className="mt-20 rounded-2xl border border-line bg-elev px-6 py-10 transition-colors duration-300 hover:border-text/20 sm:px-10 md:py-14">
+                    <section aria-labelledby="projects-cta" className="mt-16 rounded-2xl lg:mt-20 border border-line bg-elev px-6 py-10 transition-colors duration-300 hover:border-text/20 sm:px-10 md:py-14">
                         <div className="flex flex-col items-start gap-8 md:flex-row md:items-end md:justify-between md:gap-12">
                             <div className="max-w-2xl">
-                                <p className="font-mono text-[0.7rem] uppercase tracking-[0.28em] text-muted">Next step</p>
+                                <p className="font-mono text-xs uppercase tracking-[0.28em] lg:text-[0.7rem] text-muted">Next step</p>
                                 <h2 id="projects-cta" className="mt-4 font-display text-[clamp(2.25rem,5vw,3.75rem)] uppercase leading-[0.95] tracking-tight text-text">
                                     Have a project <span className="text-gold-text">in mind?</span>
                                 </h2>

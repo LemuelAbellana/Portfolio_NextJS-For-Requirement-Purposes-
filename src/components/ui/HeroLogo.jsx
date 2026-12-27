@@ -123,7 +123,9 @@ export default function HeroLogo({ className = '' }) {
                     let hovering = false;
                     let glareOn = false;
 
+                    const slot = root.closest('[data-model-slot]');
                     const onMove = (e) => {
+                        if (slot?.dataset.live === 'on') return; // hidden behind the 3D model
                         const r = svg.getBoundingClientRect();
                         const span = Math.max(r.width, 360);
                         const nx = gsap.utils.clamp(-1, 1, (e.clientX - (r.left + r.width / 2)) / span);
@@ -186,7 +188,7 @@ export default function HeroLogo({ className = '' }) {
 
     return (
         <div ref={rootRef} aria-hidden="true" className={`select-none ${className}`}>
-            <div data-tilt className="h-full will-change-transform">
+            <div data-tilt className="h-full">
                 <svg viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`} className="block h-full w-full overflow-visible" focusable="false">
                     <defs>
                         {/* Highlight colour: --on-purple is a near-white in both themes. */}

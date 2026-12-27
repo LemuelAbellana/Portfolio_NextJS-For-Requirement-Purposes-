@@ -27,13 +27,17 @@ export default function CustomCursor() {
         const ringX = gsap.quickTo(ring, 'x', { duration: 0.45, ease: 'power3.out' });
         const ringY = gsap.quickTo(ring, 'y', { duration: 0.45, ease: 'power3.out' });
         let hovering = false;
+        let shown = false;
 
         const onMove = (e) => {
             dotX(e.clientX);
             dotY(e.clientY);
             ringX(e.clientX);
             ringY(e.clientY);
-            gsap.to([dot, ring], { autoAlpha: 1, duration: 0.2, overwrite: 'auto' });
+            if (!shown) {
+                shown = true;
+                gsap.to([dot, ring], { autoAlpha: 1, duration: 0.2, overwrite: 'auto' });
+            }
             const over = !!e.target.closest?.(INTERACTIVE);
             if (over !== hovering) {
                 hovering = over;
@@ -42,7 +46,10 @@ export default function CustomCursor() {
                 gsap.to(dot, { scale: over ? 0 : 1, duration: 0.2 });
             }
         };
-        const onLeave = () => gsap.to([dot, ring], { autoAlpha: 0, duration: 0.2 });
+        const onLeave = () => {
+            shown = false;
+            gsap.to([dot, ring], { autoAlpha: 0, duration: 0.2, overwrite: 'auto' });
+        };
 
         window.addEventListener('pointermove', onMove, { passive: true });
         document.documentElement.addEventListener('mouseleave', onLeave);

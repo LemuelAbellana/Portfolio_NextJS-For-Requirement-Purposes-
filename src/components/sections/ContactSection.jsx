@@ -55,12 +55,12 @@ function BrandIcon({ name }) {
     );
 }
 
-const labelClass = 'block font-mono text-[0.7rem] uppercase tracking-[0.2em] text-muted';
+const labelClass = 'block font-mono text-xs lg:text-[0.7rem] uppercase tracking-[0.2em] text-muted';
 // Inputs sit on the surface colour with a text-tinted hairline, so they read clearly on
 // the warm light-mode panel as well as in dark mode. Invalid styling only after interaction.
 // `peer` drives the gold underline that draws in on focus (see <Ink />).
 const inputClass =
-    'peer block min-h-12 w-full rounded-xl border border-text/15 bg-surface px-4 py-3 font-sans text-base normal-case tracking-normal text-text placeholder:text-muted/70 transition-colors hover:border-text/30 focus:border-gold/70 focus:outline-none user-invalid:border-red-500/70';
+    'peer block min-h-12 w-full rounded-xl border border-text/15 bg-surface px-4 py-3 font-sans text-base normal-case tracking-normal text-text placeholder:text-muted/90 lg:placeholder:text-muted/70 transition-colors hover:border-text/30 focus:border-gold/70 focus:outline-none user-invalid:border-red-500/70';
 
 // A chosen service (picked here or sent from Services via `select-service`) wears a purple edge.
 const selectedClass = inputClass.replace('border-text/15', 'border-purple-bright/70').replace('hover:border-text/30', 'hover:border-purple-bright');
@@ -205,7 +205,8 @@ export default function ContactSection({ profile }) {
                 });
             }
             const sr = box.getBoundingClientRect();
-            const line = samples.map((p) => ({ x: m.a * p.x + m.c * p.y + m.e - sr.left, y: m.b * p.x + m.d * p.y + m.f - sr.top }));
+            const drop = window.innerWidth < 1024 ? 18 : 0; // smaller type: fly just under the line, clear of the letters
+            const line = samples.map((p) => ({ x: m.a * p.x + m.c * p.y + m.e - sr.left, y: m.b * p.x + m.d * p.y + m.f - sr.top + drop }));
             const cr = card.getBoundingClientRect();
             const pad = padRef.current;
             if (pad) {
@@ -239,7 +240,9 @@ export default function ContactSection({ profile }) {
     //  1. the headline rises char by char out of a tilt;
     //  2. the paper plane swoops in and writes a gold line under "Let's talk." (the SVG draws in
     //     lockstep with the plane riding its tip);
-    //  3. it dives and lands on the pad beside "Send message", waiting to carry the message.
+    //  3. it dives and lands on the pad beside "Send message", waiting to carry the message. In the
+    //     one-column layout that dive would cross the intro and the fields, so there it fades out
+    //     at the end of the line and back in on the pad.
     // Plus: the form card opens flat like a letter, the info column swings in on Y, and the scene
     // dollies in / eases back under the footer. Reduced motion matches neither query: final state.
     useLayoutEffect(() => {
@@ -253,7 +256,7 @@ export default function ContactSection({ profile }) {
             const info = root.querySelector('[data-info]');
             const split = SplitText.create(lines, { type: 'words,chars', aria: 'none' });
 
-            gsap.timeline({
+            const story = gsap.timeline({
                 defaults: { ease: 'none' },
                 scrollTrigger: { trigger: '#contact-title', start: 'top 85%', endTrigger: card, end: 'bottom 92%', scrub: 1 },
             })
@@ -269,46 +272,58 @@ export default function ContactSection({ profile }) {
                     { yPercent: 0, rotateX: 0, opacity: 1, ease: 'power3.out', duration: 0.12, stagger: { amount: 0.16 } },
                     0
                 )
-                .fromTo(flight, { approach: 0 }, { approach: 1, duration: 0.14, ease: 'sine.in' }, 0.18)
                 .fromTo(inkRef.current, { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.3 }, 0.32)
-                .fromTo(flight, { write: 0 }, { write: 1, duration: 0.3 }, 0.32)
-                .fromTo(flight, { glide: 0 }, { glide: 1, duration: 0.38, ease: 'sine.inOut' }, 0.62);
-
-            gsap.timeline({ scrollTrigger: { trigger: card, start: 'top 95%', end: 'top 50%', scrub: 1 } })
-                .fromTo(
-                    card,
-                    { rotateX: mobile ? 15 : 38, z: mobile ? -60 : -120, opacity: 0.4, transformOrigin: '50% 0%', transformPerspective: mobile ? 1000 : 1400 },
-                    { rotateX: 0, z: 0, opacity: 1, ease: 'power2.out' },
-                    0
-                )
-                .fromTo(shade, { opacity: 0.7 }, { opacity: 0, ease: 'power1.out' }, 0);
-
-            gsap.fromTo(
-                info,
-                { rotateY: mobile ? -6 : -12, x: mobile ? 24 : 60, opacity: 0, transformOrigin: '0% 50%', transformPerspective: 1400 },
-                { rotateY: 0, x: 0, opacity: 1, ease: 'power2.out', scrollTrigger: { trigger: info, start: 'top 95%', end: 'top 55%', scrub: 1 } }
-            );
+                .fromTo(flight, { write: 0 }, { write: 1, duration: 0.3 }, 0.32);
+            if (mobile) {
+                story
+                    .fromTo(flight, { approach: 0 }, { approach: 1, duration: 0.01 }, 0.27)
+                    .fromTo(flight, { appear: 0 }, { appear: 1, duration: 0.04 }, 0.28)
+                    .to(flight, { appear: 0, duration: 0.07 }, 0.54)
+                    .fromTo(flight, { glide: 0 }, { glide: 1, duration: 0.01 }, 0.68)
+                    .to(flight, { appear: 1, duration: 0.08 }, 0.9);
+            } else {
+                story
+                    .fromTo(flight, { approach: 0 }, { approach: 1, duration: 0.14, ease: 'sine.in' }, 0.18)
+                    .fromTo(flight, { glide: 0 }, { glide: 1, duration: 0.38, ease: 'sine.inOut' }, 0.62);
+            }
 
             // Scene layer, "the close-up" (on wrappers, so it never fights the element moves above).
             // ENTER: a dolly-in — the scene starts pulled back and dim, and settles to scale 1 as the
             // section's top travels from the viewport bottom to ~45%. The dim layer never takes clicks.
-            const scene = root.querySelector('[data-scene]');
-            gsap.timeline({ scrollTrigger: { trigger: root, start: 'top bottom', end: 'top 45%', scrub: 1 } })
-                .fromTo(scene, { scale: mobile ? 0.94 : 0.88, transformOrigin: '50% 0%' }, { scale: 1, ease: 'power2.out' }, 0)
-                .fromTo('[data-scene-dim]', { opacity: 0.7 }, { opacity: 0, ease: 'power1.out' }, 0);
+            // Desktop only: scaling the tall one-column section redraws all of it every frame on phones.
+            if (!mobile) {
+                gsap.timeline({ scrollTrigger: { trigger: card, start: 'top 95%', end: 'top 50%', scrub: 1 } })
+                    .fromTo(
+                        card,
+                        { rotateX: 38, z: -120, opacity: 0.4, transformOrigin: '50% 0%', transformPerspective: 1400 },
+                        { rotateX: 0, z: 0, opacity: 1, ease: 'power2.out' },
+                        0
+                    )
+                    .fromTo(shade, { opacity: 0.7 }, { opacity: 0, ease: 'power1.out' }, 0);
 
-            // No exit fade: as the footer approaches, the scene eases back a touch (1 → 0.97) so the
-            // footer's dome appears to rise over it. Only a 3% scale, so the content stays legible.
-            gsap.fromTo(
-                '[data-scene-out]',
-                { scale: 1, transformOrigin: '50% 100%' },
-                { scale: mobile ? 0.985 : 0.97, ease: 'none', scrollTrigger: { trigger: root, start: 'bottom 85%', end: 'bottom 35%', scrub: 1 } }
-            );
+                gsap.fromTo(
+                    info,
+                    { rotateY: -12, x: 60, opacity: 0, transformOrigin: '0% 50%', transformPerspective: 1400 },
+                    { rotateY: 0, x: 0, opacity: 1, ease: 'power2.out', scrollTrigger: { trigger: info, start: 'top 95%', end: 'top 55%', scrub: 1 } }
+                );
+
+                gsap.timeline({ scrollTrigger: { trigger: root, start: 'top bottom', end: 'top 45%', scrub: 1 } })
+                    .fromTo('[data-scene]', { scale: 0.88, transformOrigin: '50% 0%' }, { scale: 1, ease: 'power2.out' }, 0)
+                    .fromTo('[data-scene-dim]', { opacity: 0.7 }, { opacity: 0, ease: 'power1.out' }, 0);
+
+                // No exit fade: as the footer approaches, the scene eases back a touch (1 → 0.97) so the
+                // footer's dome appears to rise over it. Only a 3% scale, so the content stays legible.
+                gsap.fromTo(
+                    '[data-scene-out]',
+                    { scale: 1, transformOrigin: '50% 100%' },
+                    { scale: 0.97, ease: 'none', scrollTrigger: { trigger: root, start: 'bottom 85%', end: 'bottom 35%', scrub: 1 } }
+                );
+            }
 
             return () => split.revert();
         };
-        mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => build(false));
-        mm.add('(max-width: 767px) and (prefers-reduced-motion: no-preference)', () => build(true));
+        mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => build(false));
+        mm.add('(max-width: 1023.98px) and (prefers-reduced-motion: no-preference)', () => build(true));
         return () => mm.revert();
     }, [flight]);
 
@@ -371,9 +386,13 @@ export default function ContactSection({ profile }) {
 
     const sending = status === 'sending';
 
-    // Move focus to the confirmation so keyboard / screen-reader users land on it.
+    // Move focus to the confirmation so keyboard / screen-reader users land on it, and bring any
+    // outcome to the middle of the screen (clear of the header and the phone keyboard).
     useEffect(() => {
-        if (status === 'success') successRef.current?.focus();
+        if (status === 'success') successRef.current?.focus({ preventScroll: true });
+        if (!['success', 'error', 'invalid'].includes(status)) return;
+        const el = status === 'success' ? successRef.current : document.getElementById(status === 'error' ? 'contact-error' : 'contact-status');
+        el?.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     }, [status]);
 
     return (
@@ -384,7 +403,7 @@ export default function ContactSection({ profile }) {
             {/* Dim layer for the dolly-in; transparent at rest and never intercepts input. */}
             <span data-scene-dim aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 bg-bg opacity-0" />
             <div className="container-x">
-                <header className="mb-14 md:mb-20">
+                <header className="mb-10 md:mb-20">
                     <div className="flex items-center gap-4">
                         <span aria-hidden="true" className="text-outline font-display text-5xl leading-none md:text-6xl">
                             06
@@ -424,8 +443,8 @@ export default function ContactSection({ profile }) {
                     <p className="mt-10 max-w-xl text-muted md:mt-16 md:text-lg">
                         A system, an app, an automation — or an internship opening. Tell me what you&apos;re solving and we&apos;ll take it from there.
                     </p>
-                    <p className="mt-6 inline-flex items-center gap-2.5 rounded-full border border-line bg-elev px-4 py-2 text-sm font-medium text-text">
-                        <span aria-hidden="true" className="relative flex h-2.5 w-2.5">
+                    <p className="mt-6 inline-flex items-center gap-2.5 rounded-full border border-line bg-elev px-4 py-2 text-sm font-medium text-text max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+                        <span aria-hidden="true" className="relative flex h-2.5 w-2.5 shrink-0">
                             <span className="absolute inset-0 rounded-full bg-emerald-500/40 blur-[3px]" />
                             <span className="relative h-2.5 w-2.5 rounded-full bg-emerald-500" />
                         </span>
@@ -457,12 +476,12 @@ export default function ContactSection({ profile }) {
                                 </button>
                             </div>
                         ) : (
-                        <form onSubmit={onSubmit} aria-describedby="contact-status" aria-busy={sending} className="relative p-6 pt-8 md:p-10 md:pt-12">
+                        <form onSubmit={onSubmit} aria-describedby="contact-status" aria-busy={sending} className="relative p-5 pt-6 sm:p-6 sm:pt-8 md:p-10 md:pt-12">
                             <div className="grid gap-5 sm:grid-cols-2">
                                 <label className={labelClass}>
                                     Name
                                     <span className="relative mt-2 block">
-                                        <input name="name" type="text" required autoComplete="name" placeholder="Your name" className={inputClass} />
+                                        <input name="name" type="text" required autoComplete="name" autoCapitalize="words" placeholder="Your name" className={inputClass} />
                                         <Ink />
                                     </span>
                                 </label>
@@ -516,12 +535,12 @@ export default function ContactSection({ profile }) {
                                 </label>
                             </div>
 
-                            <div className="mt-8 flex flex-wrap items-center gap-4">
+                            <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-4">
                                 <button
                                     ref={sendRef}
                                     type="submit"
                                     disabled={sending}
-                                    className="inline-flex min-h-13 items-center gap-2 overflow-hidden rounded-full bg-gold px-8 text-base font-semibold text-on-gold btn-glow transition-[filter,opacity] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
+                                    className="inline-flex min-h-13 items-center gap-2 overflow-hidden rounded-full bg-gold px-7 text-base font-semibold text-on-gold btn-glow sm:px-8 transition-[filter,opacity] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
                                 >
                                     {/* The icon flies off while sending, and is back for the next one. */}
                                     <Send
@@ -530,17 +549,17 @@ export default function ContactSection({ profile }) {
                                     />
                                     {sending ? 'Sending…' : 'Send message'}
                                 </button>
-                                <p id="contact-status" role="status" aria-live="polite" className={`min-w-0 flex-1 basis-48 text-sm ${status === 'invalid' ? 'text-text' : 'text-muted'}`}>
+                                <p id="contact-status" role="status" aria-live="polite" className={`min-w-0 flex-1 basis-48 text-sm max-sm:order-last max-sm:basis-full ${status === 'invalid' ? 'text-text' : 'text-muted'}`}>
                                     {status !== 'error' && statusText[status]}
                                 </p>
                                 {/* Launch pad: the paper plane lands here and takes off when the message is sent.
                                     With reduced motion (no 3D) a still plane marks the spot. */}
-                                <span ref={padRef} aria-hidden="true" className="ml-auto grid h-12 w-20 shrink-0 place-items-center md:h-14 md:w-28">
+                                <span ref={padRef} aria-hidden="true" className="ml-auto grid h-12 w-16 shrink-0 sm:w-20 place-items-center md:h-14 md:w-28">
                                     <Send className="hidden h-6 w-6 text-gold-text motion-reduce:block" />
                                 </span>
                             </div>
                             {status === 'error' && (
-                                <div role="alert" className="mt-6 flex gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm leading-relaxed text-text">
+                                <div id="contact-error" role="alert" className="mt-6 flex gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm leading-relaxed text-text">
                                     <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-500" aria-hidden="true" />
                                     <p>
                                         {statusText.error}{' '}
@@ -554,13 +573,13 @@ export default function ContactSection({ profile }) {
                         )}
                     </div>
 
-                    <div data-info className="flex flex-col gap-6">
-                        <div className="card p-6 md:p-8">
+                    <div data-info className="rise flex flex-col gap-6">
+                        <div className="card p-5 sm:p-6 md:p-8">
                             <p className={labelClass}>Email</p>
                             <div className="mt-2 flex flex-wrap items-center gap-3">
                                 <a
                                     href={`mailto:${email}`}
-                                    className="inline-flex min-h-11 min-w-0 items-center gap-2 break-all text-lg font-semibold text-text underline-offset-4 hover:text-gold-text hover:underline"
+                                    className="inline-flex min-h-11 min-w-0 items-center gap-2 break-all text-[1.05rem] font-semibold sm:text-lg text-text underline-offset-4 hover:text-gold-text hover:underline"
                                 >
                                     <Mail className="h-4 w-4 shrink-0 text-gold-text" aria-hidden="true" />
                                     {email}
@@ -599,7 +618,7 @@ export default function ContactSection({ profile }) {
                                                 <BrandIcon name={social.key} />
                                             </span>
                                             {social.name}
-                                            <ArrowUpRight className="ml-auto h-4 w-4 text-muted transition group-hover:text-purple-text" aria-hidden="true" />
+                                            <ArrowUpRight className="ml-auto hidden h-4 w-4 shrink-0 text-muted transition sm:block group-hover:text-purple-text" aria-hidden="true" />
                                         </a>
                                     </li>
                                 ))}
@@ -611,7 +630,7 @@ export default function ContactSection({ profile }) {
                             className="group relative flex min-h-36 flex-1 flex-col justify-between gap-6 overflow-hidden rounded-[1.25rem] bg-gold p-6 text-on-gold transition hover:-translate-y-0.5 hover:brightness-105 md:p-8"
                         >
                             <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-purple" />
-                            <span className="font-mono text-[0.7rem] uppercase tracking-[0.24em] opacity-70">PDF · Updated résumé</span>
+                            <span className="font-mono text-xs uppercase tracking-[0.24em] opacity-70 lg:text-[0.7rem]">PDF · Updated résumé</span>
                             <span className="flex items-end justify-between gap-4">
                                 <span className="font-display text-4xl uppercase leading-[0.9] tracking-tight md:text-5xl">
                                     Download

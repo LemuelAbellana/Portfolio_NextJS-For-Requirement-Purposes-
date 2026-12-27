@@ -3,9 +3,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Maximize2, X } from 'lucide-react';
 import Tag from '@/components/ui/Tag';
-import { ProjectLinks, ProjectMedia, pad } from '@/components/ui/ProjectCard';
+import { ProjectLinks, ProjectMedia, pad, projectImageSrc } from '@/components/ui/ProjectCard';
+import { useBackToClose } from '@/lib/useBackToClose';
 
 const toList = (value) => {
     if (!value) return [];
@@ -39,7 +40,7 @@ const closeBtn = `${iconBtn} hover:border-gold hover:text-gold-text`;
 
 /**
  * Accessible case-study dialog, rendered in a portal so transformed/pinned parents
- * don't break fixed positioning. Esc / backdrop / close button dismiss it; focus moves
+ * don't break fixed positioning. Esc / Back / backdrop / close button dismiss it; focus moves
  * in on open, is trapped, and returns to the trigger on close; page scroll is locked.
  *
  * Props: project, open, onClose
@@ -58,6 +59,7 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
     handlers.current = { onClose, onPrev, onNext };
 
     useEffect(() => setMounted(true), []);
+    useBackToClose(open, onClose);
 
     useEffect(() => {
         if (!open) return;
@@ -157,29 +159,29 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
             {open && (
                 <motion.div
                     key="case-study"
-                    className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-6 lg:p-10"
+                    className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-6 lg:p-10 [@media(max-height:500px)]:p-0"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: reduce ? 0 : 0.25 }}
                 >
-                    <button type="button" tabIndex={-1} aria-label="Close project details" className="absolute inset-0 cursor-default bg-bg/80 backdrop-blur-md" onClick={onClose} />
+                    <button type="button" tabIndex={-1} aria-label="Close project details" className="absolute inset-0 cursor-default bg-bg/90 lg:bg-bg/80 lg:backdrop-blur-md" onClick={onClose} />
 
                     <motion.div
                         ref={dialogRef}
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby={titleId}
-                        className="relative flex h-[100dvh] w-full flex-col overflow-hidden border-line bg-surface text-text shadow-card sm:h-auto sm:max-h-[min(92dvh,64rem)] sm:max-w-4xl sm:rounded-3xl sm:border"
+                        className="relative flex h-[100dvh] w-full flex-col overflow-hidden border-line bg-surface text-text shadow-card sm:h-auto sm:max-h-[min(92dvh,64rem)] sm:max-w-4xl [@media(max-height:500px)]:max-h-dvh sm:rounded-3xl sm:border"
                         initial={reduce ? false : sheet ? { y: '100%' } : { opacity: 0, y: 32, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={reduce ? { opacity: 0 } : sheet ? { y: '100%' } : { opacity: 0, y: 24, scale: 0.98 }}
                         transition={reduce ? { duration: 0 } : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                     >
                         {/* Sticky bar: counter, prev/next, close. */}
-                        <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-3 md:px-6">
-                            <p className="mr-auto truncate font-mono text-[0.7rem] uppercase tracking-[0.24em] text-muted">
-                                Project details{counter && <span className="text-purple-text"> · {counter}</span>}
+                        <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:px-6 lg:py-3">
+                            <p className="mr-auto truncate font-mono text-xs uppercase tracking-[0.12em] text-muted lg:text-[0.7rem] lg:tracking-[0.24em]">
+                                <span className="max-[429px]:sr-only">Project details</span>{counter && <span className="text-purple-text"><span className="max-[429px]:hidden"> · </span>{counter}</span>}
                             </p>
                             {hasNav && (
                                 <>
@@ -205,10 +207,21 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
                                 transition={{ duration: reduce ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}
                             >
                                 <div className="relative aspect-[16/10] overflow-hidden border-b border-line bg-elev sm:aspect-[2/1]">
-                                    <ProjectMedia project={project} loading="eager" initialsClassName="text-[clamp(5rem,14vw,9rem)]" />
+                                    <ProjectMedia project={project} loading="eager" sizes="(max-width: 895px) 100vw, 56rem" initialsClassName="text-[clamp(5rem,14vw,9rem)]" />
+                                    {projectImageSrc(project) && (
+                                        <a
+                                            href={projectImageSrc(project)}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            aria-label={`Open the full image of ${project.name} (new tab)`}
+                                            className="absolute bottom-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-bg text-text lg:hidden"
+                                        >
+                                            <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                                        </a>
+                                    )}
                                 </div>
 
-                                <div className="px-5 pb-10 pt-8 md:px-10 md:pb-12 md:pt-10">
+                                <div className="px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-6 md:px-10 md:pb-12 md:pt-10">
                                     <h2 id={titleId} className="font-display text-[clamp(2.25rem,6vw,4rem)] uppercase leading-[0.92] tracking-tight">
                                         {project.name}
                                     </h2>
@@ -216,14 +229,14 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
                                     <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
                                         {meta.map(([label, value, tone]) => (
                                             <div key={label}>
-                                                <dt className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-muted">{label}</dt>
+                                                <dt className="font-mono text-xs uppercase tracking-[0.2em] text-muted lg:text-[0.65rem] lg:tracking-[0.24em]">{label}</dt>
                                                 <dd className={`mt-1 text-sm font-semibold ${tone}`}>{value}</dd>
                                             </div>
                                         ))}
                                     </dl>
 
                                     {project.tags?.length > 0 && (
-                                        <ul className="mt-6 flex flex-wrap gap-2" aria-label="Technologies and topics">
+                                        <ul className="mt-5 flex flex-wrap gap-2 lg:mt-6" aria-label="Technologies and topics">
                                             {project.tags.map((tag) => (
                                                 <Tag key={tag} as="li">
                                                     {tag}
@@ -238,10 +251,10 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
                                         </div>
                                     )}
 
-                                    <dl className="mt-10 border-t border-line">
+                                    <dl className="mt-8 border-t border-line lg:mt-10">
                                         {sections.map((row, i) => (
                                             <div key={row.label} className="grid gap-3 border-b border-line py-6 md:grid-cols-[11rem_1fr] md:gap-8">
-                                                <dt className="font-mono text-[0.7rem] uppercase tracking-[0.22em] text-muted md:pt-1">
+                                                <dt className="font-mono text-xs uppercase tracking-[0.22em] text-muted md:pt-1 lg:text-[0.7rem]">
                                                     <span className="text-purple-text">{pad(i + 1)}</span> {row.label}
                                                 </dt>
                                                 <dd className="space-y-2 leading-relaxed text-text md:text-[1.05rem]">{row.body}</dd>
@@ -262,7 +275,7 @@ export default function CaseStudyModal({ project, open, onClose, onPrev, onNext,
                                                         onClick={go}
                                                         className={`group flex flex-col gap-2 rounded-2xl border border-line p-5 transition hover:border-purple-bright hover:bg-surface items-start text-left ${label === 'Next' ? 'sm:items-end sm:text-right' : ''}`}
                                                     >
-                                                        <span className="flex items-center gap-2 font-mono text-[0.65rem] uppercase tracking-[0.24em] text-muted transition-colors group-hover:text-purple-text">
+                                                        <span className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-muted transition-colors lg:text-[0.65rem] lg:tracking-[0.24em] group-hover:text-purple-text">
                                                             {label === 'Previous' && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
                                                             {label} project
                                                             {label === 'Next' && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}

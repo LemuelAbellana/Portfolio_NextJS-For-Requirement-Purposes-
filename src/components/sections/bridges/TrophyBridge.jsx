@@ -17,6 +17,8 @@ import { achievements } from '@/data/achievements';
  *
  * The same timeline drives the DOM layers and writes its (scrub-smoothed) progress into pRef, which
  * MiniStage hands to the trophy model as state.progress, so 2D and 3D stay in lockstep both ways.
+ * Phones and tablets: a shorter stage whose scrub starts while it rises into view and
+ * "The trophy wall" is pulled up under its fading end, so no screen is empty.
  * Reduced motion / no JS: the DOM rests in its open-stage pose (curtains gathered, ring and full tally
  * shown) and the trophy renders one frame at 0.5.
  */
@@ -80,8 +82,9 @@ export default function TrophyBridge() {
             return;
         }
         const mm = gsap.matchMedia(root);
-        mm.add({ desktop: '(min-width: 768px)', mobile: '(max-width: 767px)' }, (ctx) => {
-            const rest = ctx.conditions.desktop ? REST_DESKTOP : REST_MOBILE;
+        mm.add({ desktop: '(min-width: 1024px) and (min-height: 501px)', mobile: 'not all and (min-width: 1024px) and (min-height: 501px)' }, (ctx) => {
+            const { desktop } = ctx.conditions;
+            const rest = desktop ? REST_DESKTOP : REST_MOBILE;
             const q = gsap.utils.selector(root);
             const curtains = q('[data-tb-curtain]');
             const [light] = q('[data-tb-light]');
@@ -97,11 +100,11 @@ export default function TrophyBridge() {
             num.textContent = pad(0);
 
             // House lights: the closed curtains come up out of the dark as the bridge rises into view.
-            gsap.fromTo(curtains, { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { trigger: root, start: 'top 80%', end: 'top top', scrub: 0.6, invalidateOnRefresh: true } });
+            gsap.fromTo(curtains, { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { trigger: root, start: 'top 80%', end: desktop ? 'top top' : 'top 40%', scrub: 0.6, invalidateOnRefresh: true } });
 
             // Timeline units = progress (total duration 1).
             const tl = gsap.timeline({
-                scrollTrigger: { trigger: root, start: 'top top', end: 'bottom bottom', scrub: 0.8, invalidateOnRefresh: true },
+                scrollTrigger: { trigger: root, start: desktop ? 'top top' : 'top 60%', end: 'bottom bottom', scrub: 0.8, invalidateOnRefresh: true },
             });
             tl.to(flight, { p: 1, duration: 1, ease: 'none', onUpdate: () => (pRef.current = flight.p) }, 0)
                 // Curtains part from the centre…
@@ -109,7 +112,8 @@ export default function TrophyBridge() {
                 // …as the spotlight comes up on the stage.
                 .fromTo(light, { opacity: 0, scaleX: 0.55 }, { opacity: 1, scaleX: 1, duration: 0.26, ease: 'power2.inOut' }, 0.1)
                 // The ring of names: hairline draws round, type settles in, and both rings turn with the scroll.
-                .fromTo(hairline, { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.26, ease: 'power2.inOut' }, 0.18)
+                // (Phones: the hairline just fades in with the ring; drawing it repaints every frame.)
+                .fromTo(hairline, { drawSVG: desktop ? '0% 0%' : '0% 100%' }, { drawSVG: '0% 100%', duration: 0.26, ease: 'power2.inOut' }, 0.18)
                 .fromTo(rings, { opacity: 0, scale: 0.84 }, { opacity: 1, scale: 1, duration: 0.22, ease: 'power2.out' }, 0.2)
                 .fromTo(outer, { rotation: -30 }, { rotation: 90, duration: 0.8, ease: 'none' }, 0.1)
                 .fromTo(inner, { rotation: 20 }, { rotation: -60, duration: 0.8, ease: 'none' }, 0.1)
@@ -132,22 +136,23 @@ export default function TrophyBridge() {
     }, []);
 
     return (
-        <section ref={rootRef} aria-hidden="true" className="relative h-[180vh] select-none md:h-[240vh]">
+        <section ref={rootRef} aria-hidden="true" className="pointer-events-none relative -mb-[28svh] h-[165svh] select-none [@media(min-width:1024px)_and_(min-height:501px)]:mb-0 [@media(min-width:1024px)_and_(min-height:501px)]:h-[240vh] motion-reduce:mb-0 motion-reduce:h-svh!">
             <div className="sticky top-0 h-svh overflow-hidden">
-                {/* Curtains (back layer). Rest = gathered at the sides (the reduced-motion / no-JS pose). */}
+                {/* will-change on the layers that scale or turn: they are painted once, not on every frame.
+                    Curtains (back layer). Rest = gathered at the sides (the reduced-motion / no-JS pose). */}
                 <div
                     data-tb-curtain
-                    className="pointer-events-none absolute inset-y-0 left-0 w-[calc(50%+1px)] origin-left"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-[calc(50%+1px)] will-change-transform origin-left"
                     style={{ background: curtain('to right'), transform: `scaleX(${REST_DESKTOP})` }}
                 />
                 <div
                     data-tb-curtain
-                    className="pointer-events-none absolute inset-y-0 right-0 w-[calc(50%+1px)] origin-right"
+                    className="pointer-events-none absolute inset-y-0 right-0 w-[calc(50%+1px)] will-change-transform origin-right"
                     style={{ background: curtain('to left'), transform: `scaleX(${REST_DESKTOP})` }}
                 />
 
                 {/* Spotlight cone + floor pool. */}
-                <div data-tb-light className="pointer-events-none absolute inset-0 origin-top">
+                <div data-tb-light className="pointer-events-none absolute inset-0 origin-top will-change-transform">
                     <div className="absolute inset-0" style={{ background: CONE, WebkitMaskImage: CONE_FADE, maskImage: CONE_FADE }} />
                     <div className="absolute inset-0" style={{ background: POOL }} />
                 </div>
@@ -155,7 +160,21 @@ export default function TrophyBridge() {
                 {/* Ring of award names behind the trophy. */}
                 <div className="pointer-events-none absolute inset-0 grid place-items-center">
                     <div data-tb-rings className="relative aspect-square w-[min(88vw,62svh)] md:w-[min(72svh,82vw)]">
-                        <div data-tb-outer className="absolute inset-0">
+                        {/* Apart from the text, so drawing it doesn't repaint the type every frame. */}
+                        <svg viewBox="0 0 1000 1000" className="absolute inset-0 h-full w-full">
+                            <circle
+                                data-tb-hairline
+                                cx="500"
+                                cy="500"
+                                r="428"
+                                transform="rotate(-90 500 500)"
+                                fill="none"
+                                strokeWidth="1"
+                                vectorEffect="non-scaling-stroke"
+                                className="stroke-gold-text/35"
+                            />
+                        </svg>
+                        <div data-tb-outer className="absolute inset-0 will-change-transform">
                             <svg viewBox="0 0 1000 1000" className="h-full w-full fill-gold-text font-mono">
                                 <defs>
                                     <path id={RING_OUTER.id} d={RING_OUTER.d} fill="none" />
@@ -163,20 +182,9 @@ export default function TrophyBridge() {
                                 </defs>
                                 <RingText r={RING_OUTER} className="hidden md:inline" />
                                 <RingText r={RING_OUTER_SM} className="md:hidden" />
-                                <circle
-                                    data-tb-hairline
-                                    cx="500"
-                                    cy="500"
-                                    r="428"
-                                    transform="rotate(-90 500 500)"
-                                    fill="none"
-                                    strokeWidth="1"
-                                    vectorEffect="non-scaling-stroke"
-                                    className="stroke-gold-text/35"
-                                />
                             </svg>
                         </div>
-                        <div data-tb-inner className="absolute inset-0 hidden md:block">
+                        <div data-tb-inner className="absolute inset-0 hidden will-change-transform md:block">
                             <svg viewBox="0 0 1000 1000" className="h-full w-full fill-gold-text font-mono opacity-45">
                                 <defs>
                                     <path id={RING_INNER.id} d={RING_INNER.d} fill="none" />
@@ -192,7 +200,7 @@ export default function TrophyBridge() {
                     <span data-tb-num className="inline-block w-[2ch] text-right font-display text-[clamp(2.75rem,6vw,4.5rem)] leading-[0.85] text-text">
                         {pad(TOTAL)}
                     </span>
-                    <span className="flex items-start gap-2.5 pb-1 font-mono text-[11px] uppercase leading-relaxed tracking-[0.28em] text-gold-text">
+                    <span className="flex items-start gap-2.5 pb-1 font-mono text-xs uppercase leading-relaxed md:text-[11px] tracking-[0.28em] text-gold-text">
                         <span className="mt-1 h-3.5 w-[3px] shrink-0 rounded-full bg-purple-bright" />
                         <span>
                             Awards, scholarships

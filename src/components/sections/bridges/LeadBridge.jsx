@@ -16,7 +16,8 @@ import buildChess, { MOVES, moveAt } from '@/components/three/models/chess';
  * One scrubbed ScrollTrigger drives everything (fully reversible): it writes progress 0..1 into pRef
  * (read by MiniStage → models/chess.js, which owns the eased 3D choreography) and runs the DOM layers
  * on the same timeline. It starts while the bridge is still rising into view (top 50%) so the board
- * is already assembling when the stage sticks. Reduced motion: a one-screen block, board at rest
+ * is already assembling when the stage sticks. Phones and tablets: a shorter stage that starts sooner,
+ * with "Where I lead" pulled up under its fading end, so no screen is empty. Reduced motion: a one-screen block, board at rest
  * (progress 0.5: king on d3), copy and readout static.
  */
 
@@ -39,7 +40,9 @@ export default function LeadBridge() {
         const el = root.current;
         if (!el) return;
         const mm = gsap.matchMedia();
-        mm.add('(prefers-reduced-motion: no-preference)', () => {
+        mm.add({ motion: '(prefers-reduced-motion: no-preference)', desktop: '(min-width: 1024px) and (min-height: 501px)' }, (ctx) => {
+            const { motion, desktop } = ctx.conditions;
+            if (!motion) return;
             const q = gsap.utils.selector(el);
             const marks = q('[data-move]');
             const setMove = (i) => marks.forEach((m, k) => (m.dataset.state = stateOf(k, i)));
@@ -49,8 +52,9 @@ export default function LeadBridge() {
 
             const tl = gsap.timeline({
                 defaults: { ease: 'none' },
-                scrollTrigger: { trigger: el, start: 'top 50%', end: 'bottom bottom', scrub: 0.8, invalidateOnRefresh: true },
+                scrollTrigger: { trigger: el, start: desktop ? 'top 50%' : 'top 75%', end: 'bottom bottom', scrub: 0.8, invalidateOnRefresh: true },
             });
+            gsap.set(q('[data-word]'), { yPercent: 115 }); // the staggered fromTo below only hides the first word until it plays
             // The 3D board + king (eases live in the model) and the notation readout that follows it.
             tl.to(
                 proxy,
@@ -83,7 +87,7 @@ export default function LeadBridge() {
     }, []);
 
     return (
-        <section ref={root} aria-hidden="true" className="relative h-[200vh] select-none md:h-[230vh] motion-reduce:h-svh">
+        <section ref={root} aria-hidden="true" className="pointer-events-none relative -mb-[38svh] h-[165svh] select-none [@media(min-width:1024px)_and_(min-height:501px)]:mb-0 [@media(min-width:1024px)_and_(min-height:501px)]:h-[230vh] motion-reduce:mb-0 motion-reduce:h-svh!">
             <div className="sticky top-0 h-svh overflow-hidden">
                 <div data-stage className="pointer-events-none absolute inset-0">
                     <MiniStage build={buildChess} progressRef={pRef} label="A gold chess king crossing a chessboard" className="absolute inset-0" />

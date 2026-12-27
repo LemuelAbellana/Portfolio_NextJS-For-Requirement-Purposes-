@@ -49,11 +49,12 @@ const parts = (root) => {
 
 function cover(root) {
     const { back, plane, label, rule } = parts(root);
+    const blur = window.innerWidth < 1024 ? 0 : 8; // blurring big type is slow on phones
     return gsap
         .timeline()
         .set(back, { opacity: 0 })
         .set(plane, { z: -1600, rotateX: 12, opacity: 0, transformOrigin: '50% 50%' })
-        .set(label, { scale: 0.6, opacity: 0, filter: 'blur(8px)' })
+        .set(label, { scale: 0.6, opacity: 0, filter: `blur(${blur}px)` })
         .set(rule, { scaleX: 0 })
         .to(plane, { z: 0, rotateX: 0, opacity: 1, duration: 0.85, ease: 'expo.out' }, 0)
         .to(label, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: 0.6, ease: 'power3.out' }, 0.18)

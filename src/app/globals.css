@@ -1,5 +1,12 @@
 @import 'tailwindcss';
 
+/* Phone widths, or landscape phones. */
+@custom-variant compact {
+  @media (max-width: 767px), (max-height: 500px) {
+    @slot;
+  }
+}
+
 @source '../';
 
 /* =========================================================================
@@ -87,7 +94,6 @@
     --on-purple: #f5f3ee; /* 9.6:1 on purple */
     --scrim: rgb(5 5 5 / 0.78);
     --shadow: 0 24px 48px -28px rgb(0 0 0 / 0.9);
-    --texture-opacity: 0.05;
     /* Very faint purple light falling on the black page (dark only). */
     --page-wash:
         radial-gradient(70rem 45rem at 100% -10%, rgb(85 37 131 / 0.14), transparent 65%),
@@ -113,8 +119,7 @@
     --on-purple: #fcfaf5;
     --scrim: rgb(28 22 12 / 0.45);
     --shadow: 0 1px 2px rgb(60 42 10 / 0.06), 0 12px 32px -16px rgb(60 42 10 / 0.22);
-    --texture-opacity: 0.07;
-    --page-wash: none;
+    --page-wash: linear-gradient(transparent, transparent);
     color-scheme: light;
 }
 
@@ -128,11 +133,19 @@ body {
 
 body {
     font-family: var(--font-sans);
-    background: var(--page-wash), var(--bg);
-    background-attachment: fixed; /* the wash stays put while content scrolls */
+    background: var(--bg);
     color: var(--text);
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+/* No 300ms double-tap wait on controls. */
+a,
+button,
+summary,
+label {
+    touch-action: manipulation;
 }
 
 ::selection {
@@ -140,22 +153,24 @@ body {
     color: var(--on-purple);
 }
 
-/* Subtle snakeskin scale texture over the whole page. On paper it is
-   multiplied in, so it reads like an embossed grain rather than grey lines. */
+/* Page backdrop: subtle snakeskin scales over the purple wash. One fixed layer
+   of its own, so scrolling never repaints it (background-attachment: fixed and
+   mix-blend-mode both did, on every frame). lvh: the phone address bar showing
+   or hiding doesn't resize it. Scales are faint purple on black, grey on paper. */
 body::before {
+    --scales: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16' viewBox='0 0 28 16'%3E%3Cpath d='M0 8 Q7 0 14 8 Q21 16 28 8 M-14 0 Q-7 8 0 0 Q7 -8 14 0 Q21 8 28 0 Q35 -8 42 0 M-14 16 Q-7 24 0 16 Q7 8 14 16 Q21 24 28 16' fill='none' stroke='%239d86cf' stroke-opacity='0.05' stroke-width='0.8'/%3E%3C/svg%3E");
     content: '';
     position: fixed;
-    inset: 0;
+    inset: 0 0 auto;
+    height: 100lvh;
     z-index: 0;
     pointer-events: none;
-    opacity: var(--texture-opacity);
-    /* Scales carry a faint purple tint on black; neutral grey on paper. */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16' viewBox='0 0 28 16'%3E%3Cpath d='M0 8 Q7 0 14 8 Q21 16 28 8 M-14 0 Q-7 8 0 0 Q7 -8 14 0 Q21 8 28 0 Q35 -8 42 0 M-14 16 Q-7 24 0 16 Q7 8 14 16 Q21 24 28 16' fill='none' stroke='%239d86cf' stroke-width='0.8'/%3E%3C/svg%3E");
+    background: var(--scales), var(--page-wash);
+    will-change: transform;
 }
 
 [data-theme='light'] body::before {
-    mix-blend-mode: multiply;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16' viewBox='0 0 28 16'%3E%3Cpath d='M0 8 Q7 0 14 8 Q21 16 28 8 M-14 0 Q-7 8 0 0 Q7 -8 14 0 Q21 8 28 0 Q35 -8 42 0 M-14 16 Q-7 24 0 16 Q7 8 14 16 Q21 24 28 16' fill='none' stroke='%23888' stroke-width='0.8'/%3E%3C/svg%3E");
+    --scales: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16' viewBox='0 0 28 16'%3E%3Cpath d='M0 8 Q7 0 14 8 Q21 16 28 8 M-14 0 Q-7 8 0 0 Q7 -8 14 0 Q21 8 28 0 Q35 -8 42 0 M-14 16 Q-7 24 0 16 Q7 8 14 16 Q21 24 28 16' fill='none' stroke='%23000' stroke-opacity='0.033' stroke-width='0.8'/%3E%3C/svg%3E");
 }
 
 /* ---------- Layout helpers ---------- */
@@ -186,6 +201,40 @@ body::before {
 @media (min-width: 1024px) {
     .section {
         padding-block: 8.5rem;
+    }
+}
+
+/* ---------- Phone + tablet reveals ----------
+   Content rises in as it scrolls into view. The browser runs these off the main
+   thread, unlike the scripted scroll scenes, which are desktop only. Without
+   support the content simply shows in place. */
+@media (max-width: 1023.98px) and (prefers-reduced-motion: no-preference) {
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        .rise,
+        .fade {
+            animation: rise auto linear backwards;
+            animation-timeline: view();
+            /* A fixed distance: a row that opens (grows) must not fade out again. */
+            animation-range: cover 0% cover min(12rem, 30svh);
+        }
+
+        .fade {
+            animation-name: fade;
+            animation-range: cover 6rem cover min(24rem, 60svh);
+        }
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(2rem) scale(0.97);
+    }
+}
+
+@keyframes fade {
+    from {
+        opacity: 0;
     }
 }
 
@@ -350,6 +399,16 @@ body::before {
     box-shadow: 0 10px 30px -24px rgb(60 42 10 / 0.35);
 }
 
+/* Phones and tablets: blurring moving content behind the bar is costly, so it is near-solid. */
+@media (max-width: 1023.98px) {
+    .site-nav,
+    [data-theme='light'] .site-nav {
+        background: color-mix(in srgb, var(--bg) 97%, transparent);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
 /* Footer (Footer.jsx): purple light rising behind the closing statement. */
 .footer-wash {
     background:
@@ -384,13 +443,6 @@ body::before {
         --footer-from: var(--gold-text);
         --footer-to: var(--purple);
     }
-}
-
-/* Mobile menu overlay (Navbar.jsx): frosted full-screen panel over the page. */
-.menu-overlay {
-    background: color-mix(in srgb, var(--bg) 94%, transparent);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
 }
 
 /* Custom cursor ring fill on interactive targets (CustomCursor.jsx). */

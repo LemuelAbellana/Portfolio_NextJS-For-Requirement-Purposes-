@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, Sparkles, X } from 'lucide-react';
@@ -13,7 +14,8 @@ import { goTo } from '@/components/layout/PageTransition';
 
 const isActiveRoute = (pathname, href) => pathname === href || pathname?.startsWith(`${href}/`);
 
-// Header: logo (home), route links, Ask me, sound/theme toggles, Let's talk.
+// Header: logo (home), route links, Ask me, sound/theme toggles, Let's talk. Below lg only the logo,
+// Let's talk and the menu button stay in the bar; everything else is in the menu.
 // Home-page sections aren't listed — visitors reach them by scrolling.
 export default function Navbar({ links = [] }) {
     const pathname = usePathname();
@@ -27,7 +29,7 @@ export default function Navbar({ links = [] }) {
     // Same page → smooth-scroll (to the hash, or the top). Another route → 3D page transition.
     // Modified / middle clicks are left to the browser (new tab etc.).
     const go = (e, href, label) => {
-        setOpen(false);
+        flushSync(() => setOpen(false)); // unlock the page first: a locked page ignores the scroll below
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         const url = new URL(href, window.location.href);
@@ -88,6 +90,10 @@ export default function Navbar({ links = [] }) {
         };
         window.addEventListener('keydown', onKey);
         overlay?.querySelector('a')?.focus({ preventScroll: true });
+        // Rotating a tablet to desktop width hides the menu: close it so the page isn't left locked.
+        const mq = window.matchMedia('(min-width: 1024px)');
+        const onWide = () => mq.matches && setOpen(false);
+        mq.addEventListener('change', onWide);
 
         const ctx = gsap.context(() => {
             if (prefersReducedMotion()) return;
@@ -99,11 +105,13 @@ export default function Navbar({ links = [] }) {
             root.style.overflow = '';
             inerted.forEach((el) => (el.inert = false));
             window.removeEventListener('keydown', onKey);
+            mq.removeEventListener('change', onWide);
             ctx.revert();
             toggleRef.current?.focus({ preventScroll: true }); // return focus to the menu button
         };
     }, [open]);
 
+    const menuLinks = [...links, { href: '/ask', label: 'Ask me' }];
     const letsTalk = (e) => go(e, '/#contact', 'Contact');
 
     return (
@@ -114,17 +122,18 @@ export default function Navbar({ links = [] }) {
             >
                 <nav
                     aria-label="Main navigation"
-                    className={`mx-auto flex items-center justify-between gap-3 border transition-[width,max-width,margin,height,padding,border-radius,border-color,background-color,box-shadow] duration-500 ease-out ${
+                    // Below lg the bar keeps the pill's size and only its colours fade in (no layout animation on phones).
+                    className={`mx-auto mt-3 flex h-14 w-[calc(100%-1.5rem)] items-center justify-between gap-3 rounded-full border pl-2.5 pr-[7px] transition-colors duration-300 ease-out md:w-[calc(100%-2.5rem)] lg:transition-[width,max-width,margin,height,padding,border-radius,border-color,background-color,box-shadow] lg:duration-500 ${
                         scrolled || open
-                            ? 'site-nav mt-3 h-14 w-[calc(100%-1.5rem)] max-w-[70rem] rounded-full border-line px-2 pl-5 shadow-card'
-                            : 'mt-0 h-20 w-full max-w-[80rem] rounded-none border-transparent px-5 md:px-8'
+                            ? 'site-nav border-line shadow-card lg:w-[calc(100%-1.5rem)] lg:max-w-[70rem] lg:pl-5 lg:pr-2'
+                            : 'border-transparent lg:mt-0 lg:h-20 lg:w-full lg:max-w-[80rem] lg:rounded-none lg:px-8'
                     }`}
                 >
                     <Link
                         href="/"
                         onClick={(e) => go(e, '/', 'Home')}
                         aria-current={pathname === '/' ? 'page' : undefined}
-                        className="group flex shrink-0 items-center gap-2.5"
+                        className="group flex min-h-11 min-w-11 shrink-0 lg:min-w-0 items-center gap-2.5"
                         aria-label="Lemuel Abellana — home"
                     >
                         <Logo className="h-7 w-7 text-text transition-transform duration-300 ease-out motion-safe:group-hover:-translate-y-0.5 md:h-8 md:w-8" />
@@ -164,24 +173,21 @@ export default function Navbar({ links = [] }) {
                             aria-label="Ask Lemuel's assistant"
                             aria-current={isActiveRoute(pathname, '/ask') ? 'page' : undefined}
                             title="Ask about Lemuel"
-                            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border text-sm font-medium text-text transition hover:border-purple-bright hover:text-gold-text sm:h-10 sm:w-auto sm:px-3.5 ${
+                            className={`hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 text-sm font-medium text-text transition hover:border-purple-bright hover:text-gold-text lg:inline-flex ${
                                 isActiveRoute(pathname, '/ask') ? 'border-purple-bright' : 'border-line'
                             }`}
                         >
                             <Sparkles className="h-4 w-4 text-gold-text" aria-hidden="true" />
-                            <span className="hidden sm:inline">Ask me</span>
+                            Ask me
                         </Link>
-                        <div className="flex items-center rounded-full border border-line p-0.5 transition-colors hover:border-purple-bright/50">
+                        <div className="hidden items-center rounded-full border border-line p-0.5 lg:flex transition-colors hover:border-purple-bright/50">
                             <SoundToggle compact />
                             <ThemeToggle compact />
                         </div>
-                        {/* Wrapper controls visibility: Button's own inline-flex would override `hidden`. Hidden only on very narrow phones. */}
-                        <span className="hidden min-[360px]:block">
-                            <Button href="/#contact" onClick={letsTalk}>
-                                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                                Let&rsquo;s talk
-                            </Button>
-                        </span>
+                        <Button href="/#contact" onClick={letsTalk}>
+                            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                            Let&rsquo;s talk
+                        </Button>
                         <button
                             ref={toggleRef}
                             type="button"
@@ -198,10 +204,9 @@ export default function Navbar({ links = [] }) {
             </header>
 
             {open && (
-                <div id="mobile-menu" ref={overlayRef} className="menu-overlay fixed inset-0 z-40 flex flex-col overflow-y-auto pt-24 pb-10 lg:hidden">
-                    <div className="absolute inset-x-0 top-16 h-px bg-line" aria-hidden="true" />
-                    <ul className="container-x flex-1 space-y-1">
-                        {links.map((item, i) => {
+                <div id="mobile-menu" ref={overlayRef} className="fixed inset-0 z-40 flex flex-col overflow-y-auto overscroll-contain bg-bg pt-24 pb-[max(1.5rem,env(safe-area-inset-bottom))] landscape:pt-20 lg:hidden">
+                    <ul className="container-x grid flex-1 content-start gap-1 landscape:grid-cols-2">
+                        {menuLinks.map((item, i) => {
                             const isActive = isActiveRoute(pathname, item.href);
                             return (
                                 <li key={item.href} className="overflow-hidden">
@@ -210,7 +215,7 @@ export default function Navbar({ links = [] }) {
                                         href={item.href}
                                         onClick={(e) => go(e, item.href, item.label)}
                                         aria-current={isActive ? 'page' : undefined}
-                                        className={`flex items-baseline gap-4 font-display text-[clamp(2.75rem,13vw,4.5rem)] uppercase leading-[1.02] tracking-tight transition-colors hover:text-gold-text ${
+                                        className={`flex items-baseline gap-4 font-display text-[clamp(2.75rem,min(13vw,10svh),4.5rem)] uppercase leading-[1.02] tracking-tight transition-colors hover:text-gold-text ${
                                             isActive ? 'text-gold-text' : 'text-text'
                                         }`}
                                     >
@@ -223,11 +228,13 @@ export default function Navbar({ links = [] }) {
                             );
                         })}
                     </ul>
-                    <div data-menu-foot className="container-x mt-10 flex flex-wrap items-center gap-4 border-t border-line pt-8">
+                    <div data-menu-foot className="container-x mt-8 flex flex-wrap items-center gap-3 border-t border-line pt-6 landscape:mt-4">
                         <Button href="/#contact" onClick={letsTalk} size="lg">
                             Let&rsquo;s talk
                         </Button>
-                        <span className="font-mono text-[0.68rem] uppercase tracking-[0.22em] text-muted">Davao City, PH · Remote</span>
+                        <SoundToggle className="ml-auto sm:ml-0" />
+                        <ThemeToggle />
+                        <span className="w-full pt-2 font-mono text-xs uppercase tracking-[0.18em] text-muted sm:order-first sm:mr-auto sm:w-auto sm:pt-0">Davao City, PH · Remote</span>
                     </div>
                 </div>
             )}

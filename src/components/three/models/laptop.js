@@ -199,6 +199,7 @@ export default function build(THREE, scene, camera) {
 
     return {
         object: root,
+        still: true,
         update(_t, _dt, state = {}) {
             const p = clamp01(state.progress ?? 0);
             const ptr = state.pointer || { x: 0, y: 0 };
@@ -208,7 +209,7 @@ export default function build(THREE, scene, camera) {
             const halfH = camZ * halfTan;
             const halfW = halfH * aspect;
             // (Sized so the resting laptop sits inside the bridge's blueprint crop-mark frame.)
-            const s = Math.min(1.2, (halfW * 2 * 0.72) / W, (halfH * 2 * 0.47) / D);
+            const s = Math.min(1.2, (halfW * 2 * (aspect < 1 ? 0.79 : 0.72)) / W, (halfH * 2 * 0.47) / D);
 
             // Lid and screen.
             const open = OPEN * range(p, 0.16, 0.5);
@@ -221,7 +222,7 @@ export default function build(THREE, scene, camera) {
             const u = 1 - f;
             let x = u * u * halfW * 1.4 + 2 * u * f * -halfW * 0.55;
             let y = u * u * 1.8 + 2 * u * f * 0.8;
-            let z = u * u * -16 + 2 * u * f * -5;
+            let z = u * u * (aspect < 1 ? -8 : -16) + 2 * u * f * -5; // starts closer on phones, so it never looks tiny
             let ry = lerp(2.4, -0.32, f) + 0.14 * range(p, 0.4, 0.6); // turns to face the viewer
             let rx = lerp(0.75, 0.24, f);
             let rz = -0.3 * Math.sin(Math.PI * f); // banks along the curve

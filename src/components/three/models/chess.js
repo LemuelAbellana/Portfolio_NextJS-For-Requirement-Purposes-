@@ -209,6 +209,7 @@ export default function build(THREE, scene, camera) {
 
     return {
         object: root,
+        still: true,
         update(_t, _dt, { progress = 0, pointer = { x: 0, y: 0 } } = {}) {
             const p = clamp01(progress);
             root.visible = p > 0.01 && p < 0.985;
@@ -265,7 +266,8 @@ export default function build(THREE, scene, camera) {
             const aspect = camera.aspect || 1;
             const D = Math.min(24, Math.max(9.6, 10.5 / aspect)); // keep the whole board in frame on tall screens
             const enter = easeInOut(clamp01(p / 0.4));
-            const tilt = sineInOut(clamp01((p - 0.7) / 0.28));
+            // (Barely tilts on phones: the next heading rises where the board would sink.)
+            const tilt = sineInOut(clamp01((p - 0.7) / 0.28)) * (aspect < 1 ? 0.15 : 1);
             const el = (lerp(24, 40, enter) + pointer.y * 3) * DEG;
             const az = (lerp(-32, -14, enter) + 6 * range(p, 0.4, 0.7) + pointer.x * 4) * DEG;
             const baseY = 0.04 * D; // looking a little above the board sits it below the line of text

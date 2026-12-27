@@ -16,6 +16,7 @@ const SAFETY_MS = 2500; // route committed but never "arrived" → reveal anyway
 const STALL_MS = 6000; // route still loading after SAFETY_MS → wait this much longer, then hard-navigate
 const ORIGIN_TTL = 1500; // a pointerdown older than this isn't the click that started the transition
 const ARRIVING_KEY = 'pt-arriving'; // + window.__ptArriving: tells the home Loader to skip its intro
+const pace = () => (window.innerWidth < 1024 ? 1.25 : 1); // a little quicker on phones and tablets
 let mounted = false;
 
 // Arrival flags for the Loader (it clears them itself when it consumes them).
@@ -37,7 +38,7 @@ export default function PageTransition() {
     const pathname = usePathname();
     const wrappers = useRef({});
     // phase: 'idle' | 'covering' | 'covered' | 'arriving' | 'revealing'
-    const state = useRef({ phase: 'idle', href: null, target: null, hash: '', variant: null, root: null, tl: null, timer: 0, raf: 0, origin: null });
+    const state = useRef({ phase: 'idle', href: null, target: null, hash: '', variant: null, root: null, tl: null, timer: 0, raf: 0, origin: null, height: 0 });
 
     // Clear everything: no overlay, no timers. Safe to call at any point.
     const hide = () => {
@@ -51,12 +52,14 @@ export default function PageTransition() {
         s.variant = null;
         s.root = null;
         setArriving(false);
-        Object.values(wrappers.current).forEach((el) => el && gsap.set(el, { autoAlpha: 0, pointerEvents: 'none' }));
+        Object.values(wrappers.current).forEach((el) => el && (el.style.display = 'none'));
     };
 
     const finish = () => {
+        const { height } = state.current;
         hide();
-        ScrollTrigger.refresh();
+        // Re-measuring freezes the page for a moment, so only do it if the layout moved during the reveal.
+        if (document.documentElement.scrollHeight !== height) ScrollTrigger.refresh();
         // Screen readers: start reading the new page's content (without scrolling to it).
         const main = document.getElementById('main-content');
         if (!main) return;
@@ -77,8 +80,9 @@ export default function PageTransition() {
         const el = s.hash && document.getElementById(s.hash);
         if (el) el.scrollIntoView({ block: 'start' });
         else window.scrollTo(0, 0);
+        s.height = document.documentElement.scrollHeight;
         try {
-            s.tl = gsap.timeline({ onComplete: finish }).add(s.variant.reveal(s.root));
+            s.tl = gsap.timeline({ onComplete: finish }).add(s.variant.reveal(s.root)).timeScale(pace());
         } catch {
             finish();
         }
@@ -128,7 +132,7 @@ export default function PageTransition() {
             Object.assign(s, { phase: 'covering', href, target: url.pathname, hash: decodeURIComponent(url.hash.slice(1)), variant, root });
             const labelEl = root.querySelector('[data-pt-label]');
             if (labelEl) labelEl.textContent = label;
-            gsap.set(root, { autoAlpha: 1, pointerEvents: 'auto' });
+            root.style.display = 'block';
             sound.slide(1);
 
             const onCovered = () => {
@@ -138,7 +142,7 @@ export default function PageTransition() {
                 router.push(s.href, { scroll: true });
             };
             try {
-                s.tl = gsap.timeline({ onComplete: onCovered }).add(variant.cover(root, { origin }));
+                s.tl = gsap.timeline({ onComplete: onCovered }).add(variant.cover(root, { origin })).timeScale(pace());
             } catch {
                 hide();
                 router.push(href);
@@ -148,19 +152,22 @@ export default function PageTransition() {
         // Where the transition was triggered from; keyboard activation → no origin.
         const onPointer = (e) => (s.origin = { x: e.clientX, y: e.clientY, t: performance.now() });
         const onKey = () => (s.origin = null);
-        // Back/forward mid-transition: drop the overlay so it can never stick over the page.
+        // Back/forward mid-transition (or a covered page restored from the browser's back cache):
+        // drop the overlay so it can never stick over the page.
         const onPop = () => s.phase !== 'idle' && hide();
 
         window.addEventListener(EVENT, onGo);
         window.addEventListener('pointerdown', onPointer, true);
         window.addEventListener('keydown', onKey, true);
         window.addEventListener('popstate', onPop);
+        window.addEventListener('pageshow', onPop);
         return () => {
             mounted = false;
             window.removeEventListener(EVENT, onGo);
             window.removeEventListener('pointerdown', onPointer, true);
             window.removeEventListener('keydown', onKey, true);
             window.removeEventListener('popstate', onPop);
+            window.removeEventListener('pageshow', onPop);
             hide();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -182,7 +189,7 @@ export default function PageTransition() {
             }}
             data-pt={name}
             aria-hidden="true"
-            className="pointer-events-none invisible fixed inset-0 z-[90] overflow-hidden opacity-0"
+            className="fixed inset-0 z-[90] hidden overflow-hidden" // not rendered at rest, so the idle layers cost nothing
         >
             <Layer />
         </div>

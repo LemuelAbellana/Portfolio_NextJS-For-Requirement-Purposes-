@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { gsap, ScrollTrigger, prefersReducedMotion } from '@/lib/gsap';
 import { sound } from '@/lib/sound';
+import { schedule } from '@/components/three/gl';
 import { createLogoScene } from '@/components/three/LogoModel';
 import { profile } from '@/data/profile';
 
@@ -10,9 +11,10 @@ import { profile } from '@/data/profile';
  * The LA monogram as a real 3D model: it lives in the hero, flies into the About section, and the
  * About stage then turns over like a card to show the portrait on its back.
  *
- * - One fixed, full-viewport, transparent canvas (pointer-events-none). Every frame the model is
- *   placed from two DOM anchors: [data-model-slot="hero"] (hero monogram box, lg+) and
- *   [data-model-slot="about"] (the About card). World units are CSS px, so it lines up exactly.
+ * - One transparent canvas (pointer-events-none) and two DOM anchors: [data-model-slot="hero"] (hero
+ *   monogram box, lg+) and [data-model-slot="about"] (the About card). World units are CSS px, so the
+ *   model lines up exactly. lg+: the canvas is fixed over the viewport and the model is placed from
+ *   both anchors every frame. Otherwise the canvas sits inside the About card and scrolls with it.
  * - lg+ with a hero slot: the model replaces the flat hero SVG from its first rendered frame (the
  *   SVG stays as layout box + fallback, at opacity 0, data-live="on"). In the hero it has an
  *   entrance after the intro, pointer tilt, hover lift and a click hop; these blend out over
@@ -38,6 +40,9 @@ const BRIDGE_LINES = [
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 const DOCK_FILL = 0.78; // share of the About card the model's front face fills
+const DOCK_PERSPECTIVE = 1400; // px, camera distance when the canvas sits in the card
+const CANVAS_FLIGHT = 'pointer-events-none invisible fixed inset-x-0 top-0 z-30 block h-lvh w-full opacity-0';
+const CANVAS_DOCK = 'pointer-events-none invisible absolute -inset-[5%] block h-[110%] w-[110%] opacity-0';
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const clamp1 = (v) => Math.min(1, Math.max(-1, v));
 const smooth = (a, b, v) => {
@@ -48,7 +53,7 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) 
 const introSeen = () => window.__introDone || document.documentElement.hasAttribute('data-intro-seen');
 
 // Wires the live scene to the page. Returns a cleanup function.
-function start(api, canvas, slot, bridge) {
+function start(api, canvas, slot, bridge, host) {
     const { model, size, camera } = api;
     const card = slot.querySelector('[data-about-card]');
     // Separate tween targets so one tween's overwrite never kills another (e.g. the scrubbed flight).
@@ -75,12 +80,28 @@ function start(api, canvas, slot, bridge) {
     let last = 0;
     const visible = new Set();
 
+    let dockRect = null; // the card inside its own canvas (dock mode)
     const resize = () => {
-        vw = canvas.clientWidth;
-        vh = canvas.clientHeight;
-        api.setSize(vw, vh);
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (w === vw && h === vh) return; // e.g. a phone's address bar sliding away
+        vw = w;
+        vh = h;
+        const sw = slot.clientWidth;
+        const sh = slot.clientHeight;
+        dockRect = { left: (w - sw) / 2, top: (h - sh) / 2, width: sw, height: sh };
+        api.setSize(w, h, mode === 'dock' ? DOCK_PERSPECTIVE : undefined);
     };
-    resize();
+    // Moves the canvas over the viewport (flight) or into the card (dock).
+    const place = (m) => {
+        mode = m;
+        shown = false;
+        vw = 0;
+        canvas.className = m === 'flight' ? CANVAS_FLIGHT : CANVAS_DOCK;
+        canvas.style.visibility = '';
+        (m === 'flight' ? host : slot).append(canvas);
+        resize();
+    };
 
     // Rect → model placement (centre in world px, uniform scale so the front face fits the rect).
     const fit = (r, fill) => ({
@@ -128,7 +149,7 @@ function start(api, canvas, slot, bridge) {
     };
 
     const update = (now, k) => {
-        const R = slot.getBoundingClientRect();
+        const R = mode === 'dock' ? dockRect : slot.getBoundingClientRect();
         const B = fit(R, DOCK_FILL);
         const tSec = now / 1000;
         let x = B.x;
@@ -205,7 +226,7 @@ function start(api, canvas, slot, bridge) {
         if (fDeg > 0.01) {
             // Match the card's CSS perspective to the camera (eye at the viewport centre).
             const pv = `${camera.position.z.toFixed(1)}px`;
-            const po = `${(vw / 2 - R.left).toFixed(1)}px ${(vh / 2 - R.top).toFixed(1)}px`;
+            const po = `${(vw / 2 - R.left).toFixed(1)}px ${(vh / 2 - R.top).toFixed(1)}px`; // constant in dock mode
             if (pv + po !== persp) {
                 persp = pv + po;
                 slot.style.perspective = pv;
@@ -237,7 +258,7 @@ function start(api, canvas, slot, bridge) {
     };
 
     const sync = () => {
-        const run = !dead && visible.size > 0 && !document.hidden;
+        const run = !dead && !document.hidden && (mode === 'flight' ? visible.size > 0 : visible.has(slot));
         if (run && !raf) {
             last = 0;
             raf = requestAnimationFrame(frame);
@@ -272,8 +293,9 @@ function start(api, canvas, slot, bridge) {
         const offs = [];
         heroSlot = document.querySelector('[data-model-slot="hero"]');
         const canFly = ctx.conditions.lg && heroSlot && heroSlot.getBoundingClientRect().width > 0;
+        place(canFly ? 'flight' : 'dock');
+        sync();
         if (canFly) {
-            mode = 'flight';
             intro.t = 1;
             // p: 0 at the very top → 1 when docked. Scrubbed both ways.
             gsap.fromTo(flight, { p: 0 }, { p: 1, ease: 'none', scrollTrigger: { start: 0, end: dockAt, scrub: 0.8, invalidateOnRefresh: true } });
@@ -348,7 +370,6 @@ function start(api, canvas, slot, bridge) {
                 hs.removeEventListener('click', onHeroClick);
             });
         } else {
-            mode = 'dock';
             heroSlot = null;
             intro.t = 0;
             // Spins in when the card enters view, spins back out when you scroll back above it.
@@ -477,20 +498,19 @@ function start(api, canvas, slot, bridge) {
         canvas.removeEventListener('webglcontextlost', onLost);
         delete slot.dataset.live;
         resetCard();
-        canvas.style.visibility = 'hidden';
+        canvas.remove();
         api.dispose();
     };
 }
 
 export default function ModelFlight() {
-    const canvasRef = useRef(null);
+    const hostRef = useRef(null);
     const bridgeRef = useRef(null);
 
     // The 3D model.
     useEffect(() => {
-        const canvas = canvasRef.current;
         const slot = document.querySelector('[data-model-slot="about"]');
-        if (!canvas || !slot) return;
+        if (!slot) return;
         if (prefersReducedMotion()) {
             // Static: the About card shows the portrait as its front; the hero keeps its SVG.
             slot.dataset.live = 'off';
@@ -498,17 +518,25 @@ export default function ModelFlight() {
         }
         let disposed = false;
         let teardown = () => {};
-        createLogoScene(canvas)
-            .then((api) => {
+        const canvas = document.createElement('canvas');
+        canvas.setAttribute('aria-hidden', 'true');
+        // lg+ shows it in the hero, so right away; phones only on the About card, so in a quiet moment.
+        const job = schedule(async (step) => {
+            try {
+                const api = await createLogoScene(canvas, step);
                 if (disposed) return api.dispose();
-                teardown = start(api, canvas, slot, bridgeRef.current);
-            })
-            .catch(() => {
+                teardown = start(api, canvas, slot, bridgeRef.current, hostRef.current);
+            } catch {
                 // No WebGL / failed import: the About card shows the portrait; the hero keeps its SVG.
                 if (!disposed) slot.dataset.live = 'off';
-            });
+            }
+        }, window.matchMedia('(min-width: 1024px)').matches);
+        const near = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && job.hurry(), { rootMargin: '50% 0px' }); // not near while the hero (or the loader) plays
+        near.observe(slot);
         return () => {
             disposed = true;
+            near.disconnect();
+            job.cancel();
             teardown();
         };
     }, []);
@@ -534,7 +562,7 @@ export default function ModelFlight() {
             <div
                 ref={bridgeRef}
                 aria-hidden="true"
-                className="relative flex min-h-[45vh] select-none flex-col justify-center overflow-hidden py-16 lg:min-h-[80vh]"
+                className="relative flex select-none flex-col justify-center overflow-hidden py-8 sm:min-h-[45vh] sm:py-16 lg:min-h-[80vh]"
             >
                 <div className="container-x">
                     <p className="mb-6 flex items-center gap-3 font-mono text-xs uppercase tracking-[0.28em] text-gold-text">
@@ -546,18 +574,14 @@ export default function ModelFlight() {
                             key={l.text}
                             data-bridge-line
                             data-dir={l.dir}
-                            className={`block font-display text-[clamp(4.5rem,17vw,15rem)] uppercase leading-[0.86] tracking-tight ${l.align} ${l.tone}`}
+                            className={`block max-lg:will-change-transform font-display text-[29vw] uppercase leading-[0.86] tracking-tight sm:text-[clamp(4.5rem,17vw,15rem)] ${l.align} ${l.tone}`}
                         >
                             {l.text}
                         </span>
                     ))}
                 </div>
             </div>
-            <canvas
-                ref={canvasRef}
-                aria-hidden="true"
-                className="pointer-events-none invisible fixed inset-0 z-30 block h-full w-full opacity-0"
-            />
+            <div ref={hostRef} />
         </>
     );
 }

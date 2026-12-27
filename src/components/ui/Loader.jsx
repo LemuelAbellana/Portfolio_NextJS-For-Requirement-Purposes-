@@ -227,7 +227,7 @@ export default function Loader() {
                     style={{ background: 'radial-gradient(80% 55% at 50% 115%, color-mix(in srgb, var(--purple) 32%, transparent), transparent 70%)' }}
                 />
 
-                <div className="absolute inset-0 flex flex-col justify-between px-5 pt-5 pb-6 sm:px-8 sm:pt-7 lg:px-12 lg:pt-9">
+                <div className="absolute inset-0 flex flex-col justify-between px-5 pt-5 pb-6 text-[0.75rem] tracking-[0.14em] sm:px-8 sm:pt-7 md:text-[0.72rem] md:tracking-[0.22em] lg:px-12 lg:pt-9">
                     <div data-fade="" className="flex justify-between gap-4 text-muted" style={{ opacity: 0 }}>
                         <span>Portfolio</span>
                         <span>Davao City, PH</span>
@@ -239,7 +239,7 @@ export default function Loader() {
                             <path d={LOGO_ACCENT_D} fill="var(--gold)" fillOpacity="0" stroke="var(--gold)" strokeWidth="0.6" strokeLinejoin="round" />
                         </svg>
 
-                        <p className="mt-5 font-display text-[clamp(3rem,14vw,8rem)] leading-[0.92] tracking-normal sm:mt-7">
+                        <p className="mt-5 font-display text-[clamp(3rem,14vw,8rem)] leading-[0.92] tracking-normal sm:mt-7 max-lg:landscape:mt-3 max-lg:landscape:text-[3.25rem]">
                             {NAME_LINES.map((line, li) => (
                                 <span key={li} className="block overflow-hidden py-[0.04em]">
                                     <span className={`block whitespace-nowrap ${li === 1 ? 'text-outline' : 'text-text'}`}>
@@ -264,10 +264,10 @@ export default function Loader() {
                         </span>
                         <span className="block overflow-hidden">
                             <span data-counter="" className="flex items-start font-display leading-none tracking-normal text-gold-text">
-                                <span ref={pctRef} className="min-w-[3ch] text-right text-[clamp(4.5rem,17vw,11rem)] tabular-nums">
+                                <span ref={pctRef} className="min-w-[3ch] text-right text-[clamp(4.5rem,17vw,11rem)] tabular-nums max-lg:landscape:text-[4.5rem]">
                                     00
                                 </span>
-                                <span className="ml-1 font-mono text-[0.68rem] text-muted sm:text-xs">%</span>
+                                <span className="ml-1 font-mono text-[0.75rem] text-muted sm:text-xs">%</span>
                             </span>
                         </span>
                     </div>

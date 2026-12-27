@@ -8,7 +8,7 @@ import { profile } from '@/data/profile';
 import { playerCard } from '@/data/hero';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
-const iconBtn = `inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-text md:h-9 md:w-9 ${focusRing}`;
+const iconBtn = `inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-text md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11 ${focusRing}`;
 const EASE = 'ease-[cubic-bezier(0.22,1,0.36,1)]';
 
 function Avatar({ size = 36 }) {
@@ -82,7 +82,7 @@ export default function ChatSidebar({ id, chats, activeId, collapsed, drawerOpen
                     <button
                         type="button"
                         onClick={onNew}
-                        className={`flex h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-text transition-colors hover:bg-surface md:h-9 ${focusRing}`}
+                        className={`flex h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-text transition-colors hover:bg-surface md:h-9 pointer-coarse:h-11 ${focusRing}`}
                     >
                         <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold text-on-gold">
                             <SquarePen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -92,7 +92,7 @@ export default function ChatSidebar({ id, chats, activeId, collapsed, drawerOpen
                 </div>
 
                 <nav aria-labelledby={`${id}-recents`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
-                    <h2 id={`${id}-recents`} className="px-2.5 pb-1.5 font-mono text-[0.65rem] uppercase tracking-[0.2em] text-muted">
+                    <h2 id={`${id}-recents`} className="px-2.5 pb-1.5 font-mono text-xs uppercase tracking-[0.2em] lg:text-[0.65rem] text-muted">
                         Recents
                     </h2>
                     {chats.length === 0 ? (
@@ -107,7 +107,7 @@ export default function ChatSidebar({ id, chats, activeId, collapsed, drawerOpen
                                             type="button"
                                             onClick={() => onSelect(c.id)}
                                             aria-current={active ? 'page' : undefined}
-                                            className={`block h-11 w-full truncate rounded-lg pr-11 pl-2.5 text-left text-sm transition-colors md:h-9 md:pr-9 ${focusRing} ${
+                                            className={`block h-11 w-full truncate rounded-lg pr-11 pl-2.5 text-left text-sm transition-colors md:h-9 md:pr-9 pointer-coarse:h-11 pointer-coarse:pr-11 ${focusRing} ${
                                                 active ? 'bg-surface text-text' : 'text-muted hover:bg-surface/70 hover:text-text'
                                             }`}
                                         >
@@ -117,7 +117,7 @@ export default function ChatSidebar({ id, chats, activeId, collapsed, drawerOpen
                                             type="button"
                                             onClick={() => onDelete(c.id)}
                                             aria-label={`Delete chat: ${c.title}`}
-                                            className={`absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-lg text-muted transition hover:text-purple-text md:w-9 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 ${focusRing}`}
+                                            className={`absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-lg text-muted transition hover:text-purple-text md:w-9 md:pointer-fine:opacity-0 pointer-coarse:w-11 md:group-hover:opacity-100 md:focus-visible:opacity-100 ${focusRing}`}
                                         >
                                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                                         </button>
@@ -128,13 +128,14 @@ export default function ChatSidebar({ id, chats, activeId, collapsed, drawerOpen
                     )}
                 </nav>
 
-                <div className="flex items-center gap-3 border-t border-line p-3">
+                <div className="flex items-center gap-3 border-t border-line p-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                     <Avatar />
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-text">{profile.name}</p>
                         <p className="truncate text-xs text-muted">{profile.title}</p>
                     </div>
-                    <Link href="/#contact" aria-label={`Contact ${profile.name.split(' ')[0]}`} title="Contact" className={iconBtn}>
+                    {/* replace: the open drawer has its own history entry (useBackToClose), which Back should skip. */}
+                    <Link href="/#contact" replace={drawerOpen} aria-label={`Contact ${profile.name.split(' ')[0]}`} title="Contact" className={iconBtn}>
                         <Mail className="h-4 w-4" aria-hidden="true" />
                     </Link>
                 </div>

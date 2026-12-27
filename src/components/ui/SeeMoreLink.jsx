@@ -13,11 +13,11 @@ export default function SeeMoreLink({ href, eyebrow, label, className = '' }) {
     return (
         <Link
             href={href}
-            className={`group flex items-center justify-between gap-6 rounded-2xl border border-line bg-elev px-6 py-6 transition duration-300 hover:-translate-y-0.5 hover:border-gold hover:bg-gold hover:text-on-gold focus-visible:border-gold focus-visible:bg-gold focus-visible:text-on-gold motion-reduce:hover:translate-y-0 md:px-10 md:py-8 ${className}`}
+            className={`group flex items-center justify-between gap-6 rounded-2xl border border-line bg-elev px-5 py-5 transition duration-300 hover:-translate-y-0.5 hover:border-gold hover:bg-gold hover:text-on-gold focus-visible:border-gold focus-visible:bg-gold focus-visible:text-on-gold motion-reduce:hover:translate-y-0 md:px-10 md:py-8 ${className}`}
         >
             <span className="min-w-0">
                 {eyebrow && (
-                    <span className="block font-mono text-[0.7rem] uppercase tracking-[0.24em] text-gold-text transition group-hover:text-on-gold group-focus-visible:text-on-gold sm:text-xs">
+                    <span className="block font-mono text-xs uppercase tracking-[0.16em] text-gold-text transition group-hover:text-on-gold group-focus-visible:text-on-gold sm:tracking-[0.24em]">
                         {eyebrow}
                     </span>
                 )}
