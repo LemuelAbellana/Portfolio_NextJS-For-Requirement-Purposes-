@@ -1,22 +1,23 @@
-// "The journey": a career timeline, one chapter per year, shown on the home page as a 3D fly-through (JourneySection).
+// "The journey": a career timeline, one chapter per year, shown on the home page (JourneySection): a 3D
+// fly-through on desktop, plain chapters on phones.
+//
+// Every photo must show something its year's caption (or label) talks about. Check the date printed on
+// certificates before placing one.
 //
 // ── HOW TO ADD YOUR OWN PHOTOS ────────────────────────────────────────────────────────────
-//   1. Drop the images into   public/assets/images/journey/year-1/   (and year-2/, year-3/, year-4/)
-//      e.g. public/assets/images/journey/year-1/orientation.jpg
-//   2. List them in that year's `photos` below, without the "public" part:
-//      { src: '/assets/images/journey/year-1/orientation.jpg', alt: 'First-year orientation at UIC' }
-//   3. Delete the placeholder entries of that year. 4–6 photos per year looks best
-//      (phones show the first 3 of each year). Any size or aspect ratio works: cards crop to fill.
+//   1. Drop the images into   public/assets/images/journey/
+//   2. List them in that year's `photos` below, without the "public" part. Best match first: phones show
+//      the first 3, tablets 4 and desktop 5. 4–5 per year looks best.
+//      src       the picture, cropped to 3:2; crop a full-page screenshot to its heading so it reads on a small card
+//      label     a few words shown under the picture
+//      alt       what the picture shows, for screen readers
+//      tall      true for an upright picture (a phone screen); on desktop it looks best as the 4th of 5
 // ──────────────────────────────────────────────────────────────────────────────────────────
-//
-// Until then every year uses PLACEHOLDER photos that already exist in the site (achievements and
-// projects), placed by the year their data states where it states one (DOST-SEI 2023, DevFest 2023,
-// the 2024 Public Health Research Forum, Google I/O Extended 2025, NASA Space Apps 2025, the 2025
-// Christmas tree). Undated ones only fill space and say nothing about when they happened.
 //
 // Captions only repeat what src/data/experience.js, projects.js and achievements.js say about each year.
 const a = (file) => `/assets/images/achievements/${file}`;
 const p = (file) => `/assets/images/projects/${file}`;
+const j = (file) => `/assets/images/journey/${file}`;
 
 export const journeyIntro = {
     eyebrow: 'The journey',
@@ -31,12 +32,11 @@ export const journey = [
         range: '2023',
         caption: 'Earned a DOST-SEI scholarship and led my first projects and community work.',
         photos: [
-            // Placeholders: replace with your own year-1 photos (see the top of this file).
-            { src: a('dost-sei.webp'), alt: 'DOST-SEI Scholarship' },
-            { src: a('devfest2023.webp'), alt: 'Google DevFest 2023' },
-            { src: a('vibe.webp'), alt: 'Event lead: video editing with Adobe Premiere Pro' },
-            { src: a('ignacian.webp'), alt: 'Ignacian Marian Leadership Training' },
-            { src: a('start.webp'), alt: 'Member of DOST-START' },
+            { src: j('dost-sei.webp'), label: 'DOST-SEI scholarship', alt: 'Announcement of the 2023 DOST-SEI undergraduate scholarship qualifiers' },
+            // Dated April 2024: the role ran through school year 2023–2024 (see experience.js).
+            { src: a('vibe.webp'), label: 'VIBE club lead, 2023–24', alt: 'Certificate for leading the VIBE club’s video editing workshop' },
+            { src: a('devfest2023.webp'), label: 'DevFest Davao 2023', alt: 'DevFest Davao 2023 certificate of participation' },
+            { src: a('nast.webp'), label: 'NAST youth symposium', alt: 'Certificate of attendance, SCIENTEACH: Symposium for the Youth, April 2023' },
         ],
     },
     {
@@ -45,12 +45,10 @@ export const journey = [
         range: '2024',
         caption: 'Took the lead of UIC’s development team, building systems for university offices.',
         photos: [
-            // Placeholders: replace with your own year-2 photos.
-            { src: a('slc.webp'), alt: 'Top 100 Scholars Leadership Camp, Region XI' },
-            { src: p('public-health.webp'), alt: 'Publication materials for the UIC Public Health Research Forum 2024' },
-            { src: a('durianpy.webp'), alt: 'AI engineering training with DurianPy Davao' },
-            { src: p('itsoip.webp'), alt: 'IP Management System for ITSO at UIC' },
-            { src: p('dost.webp'), alt: 'UIC DOST Scholar Management System' },
+            { src: j('itso.webp'), label: 'IP Management System', alt: 'IP Management System built for ITSO at UIC' },
+            { src: j('dost.webp'), label: 'DOST Scholar System', alt: 'UIC DOST Scholar Management System' },
+            { src: j('rpic.webp'), label: 'RPIC Research Management', alt: 'Front page of the RPIC research management system' },
+            { src: p('public-health.webp'), label: 'Public Health Forum 2024', alt: 'Publication design for the UIC Public Health Research Forum 2024' },
         ],
     },
     {
@@ -59,12 +57,11 @@ export const journey = [
         range: '2025',
         caption: 'Led the Ayo-ayo AI mobile app, joined NASA Space Apps and helped run a developer community.',
         photos: [
-            // Placeholders: replace with your own year-3 photos.
-            { src: a('nasa.webp'), alt: 'NASA Space Apps Challenge 2025' },
-            { src: a('googleio.webp'), alt: 'Google I/O Extended Davao 2025' },
-            { src: p('ayoayo.webp'), alt: 'Ayo-ayo AI Green Computing mobile app' },
-            { src: a('onsse.webp'), alt: 'Member of ONSSE' },
-            { src: p('xmas.webp'), alt: 'UIC Digital Christmas Tree' },
+            { src: p('ayoayo.webp'), label: 'Ayo-ayo AI app', alt: 'Ayo-ayo AI Green Computing mobile app' },
+            { src: j('nasa.webp'), label: 'NASA Space Apps 2025', alt: 'NASA Space Apps Challenge 2025 certificate' },
+            { src: a('googleio.webp'), label: 'Google I/O Extended 2025', alt: 'Google I/O Extended Davao 2025 certificate of participation' },
+            { src: p('nasaapp.webp'), label: 'Our Space Apps entry', alt: 'Weather safety app for hikers, built for the NASA Space Apps Challenge', tall: true },
+            { src: p('xmas.webp'), label: 'UIC Christmas Tree 2025', alt: 'UIC Digital Christmas Tree, 2025 edition' },
         ],
     },
     {
@@ -73,12 +70,11 @@ export const journey = [
         range: '2026',
         caption: 'Became lead developer of a startup at Marian TBI and built my first client website.',
         photos: [
-            // Placeholders: replace with your own year-4 photos.
-            { src: p('daily-grind.webp'), alt: 'Daily Grind Barbershop client website' },
-            { src: p('guilds.webp'), alt: 'Guilds student organizations portal' },
-            { src: p('xmas2026.webp'), alt: 'UIC Christmas Tree 2026' },
-            { src: a('RSO.webp'), alt: 'TESDA WorldSkills regional cybersecurity champion' },
-            { src: p('valentine.webp'), alt: 'UIC Valentine Wall' },
+            { src: j('daily-grind.webp'), label: 'My first client website', alt: 'Daily Grind Barbershop website' },
+            { src: j('tun-an.webp'), label: 'TUN-AN website', alt: 'Landing page of TUN-AN, a student-led technology company' },
+            { src: a('RSO.webp'), label: 'Regional cybersecurity gold', alt: 'Gold medal certificate, cybersecurity, 2026 Regional Skills Olympics' },
+            { src: j('guilds.webp'), label: 'Guilds student portal', alt: 'Guilds, the UIC student organizations portal' },
+            { src: p('xmas2026.webp'), label: 'UIC Christmas Tree 2026', alt: 'UIC Christmas Tree 2026, a 3D Christmas website' },
         ],
     },
 ];

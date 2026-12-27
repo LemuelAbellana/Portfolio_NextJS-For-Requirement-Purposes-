@@ -9,21 +9,21 @@ import { journey, journeyIntro } from '@/data/journey';
 
 /*
  * "Year 1 → Year 4": a pinned 3D corridor. Scrolling moves the camera forward (translateZ on the
- * world), so each year's marker and photos float in from the fog and fly past. On top of that,
+ * world), so each year's marker floats in from the fog with its photos around it and flies past. On top of that,
  * one gsap.ticker loop keeps every card gently drifting and eases a small pointer tilt. The loop
  * only runs while the stage is on screen and the tab is visible. Phones and upright tablets get
  * the same years as normal-flow chapters, so nothing covers the text. Reduced motion: those, static.
  */
 
-const SCENE_QUERY = '(min-width: 1024px) and (min-height: 500px) and (prefers-reduced-motion: no-preference)';
+const SCENE_QUERY = '(min-width: 1024px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)';
 
-// World units are CSS px. Year k's marker sits GAP * k deep; its photos sit between it and the next marker.
+// World units are CSS px. Year k's marker sits GAP * k deep, with its photos around it and a little in front.
 const PERSPECTIVE = 1100;
 const GAP = 1500;
 const FOCUS = 240; // a marker is "in focus" when it is this far in front of the camera
-const LEAD = 1060; // a year becomes current this far before its marker reaches focus: just as the previous marker is gone
+const LEAD = 1085; // a year becomes current this far before its marker reaches focus: just as the previous marker is gone
 const CAM_START = -FOCUS - 800; // year 1's marker starts visible, a little way off
-const CAM_END = 3 * GAP + GAP * 0.85 - FOCUS; // ends with year 4's last photo in focus
+const CAM_END = 3 * GAP - 180; // ends just past year 4's focus; the outro then flies through it
 const markerDepth = (k) => k * GAP;
 const yearStart = (k) => markerDepth(k) - FOCUS - LEAD;
 // Where each year starts on the progress rail (0–1).
@@ -37,10 +37,49 @@ const rand = (i, salt) => {
 };
 const pad = (n) => String(n).padStart(2, '0');
 
-// Cards rendered for the fly-through.
+// A year's marker and photos share one fade, and one year is gone just as the next appears (see LEAD).
+const yearFade = (r) => Math.round(clamp01((r + 1350) / 350) * clamp01((200 - r) / 350) * 100) / 100;
+
+// Where each photo sits when its year is in focus: [x, y, height, how far in front of the marker]. x, y and
+// height are in --u (about 1% of the screen width) from the vanishing point; the middle 34 belong to the text.
+// Being in front of the marker, photos only ever move away from the text as the camera gets closer.
+const FOUR = [
+    [-31, -14.5, 16.7, 60],
+    [33.5, -13, 16.7, 130],
+    [-34, 8.5, 16.7, 160],
+    [31, 9.5, 16.7, 90],
+];
+const FIVE = [
+    [-31, -14.5, 16.7, 60],
+    [-34, 8.5, 16.7, 160],
+    [27, -17, 11.4, 90],
+    [36, -1.6, 11.4, 160],
+    [27, 13.5, 11.4, 60],
+];
+const FIVE_TALL = [43.2, 0, 19, 100]; // an upright 4th photo stands beside the 3rd and 5th
+
+// Cards rendered for the fly-through. Even years are mirrored.
 const cards = journey.flatMap((ch, k) => {
-    const photos = ch.photos.slice(0, 6);
-    return photos.map((ph, j) => ({ ...ph, k, j, n: photos.length, key: `${ch.year}-${j}` }));
+    const photos = ch.photos.slice(0, 5);
+    return photos.map((ph, j) => {
+        const [x, y, h, near] = photos.length < 5 ? FOUR[j] : ph.tall && j === 3 ? FIVE_TALL : FIVE[j];
+        const side = k % 2 ? -1 : 1;
+        const zoom = (PERSPECTIVE + FOCUS - near) / PERSPECTIVE; // undoes the perspective at focus
+        const u = (v) => `calc(var(--u) * ${(v * zoom).toFixed(2)})`;
+        const w = h * (ph.tall ? 9 / 16 : 3 / 2);
+        return {
+            ...ph,
+            k,
+            key: `${ch.year}-${j}`,
+            // Very wide pictures are cropped at the sides, so they need more pixels than the card is wide.
+            sizes: `${Math.ceil(w * zoom * 1.4)}vw`,
+            style: {
+                width: u(w),
+                height: u(h),
+                transform: `translate3d(${u(x * side)}, ${u(y)}, ${near - markerDepth(k)}px) translate(-50%, -50%) rotateY(${x * side < 0 ? 8 : -8}deg)`,
+            },
+        };
+    });
 });
 
 // Scoped CSS: the preserve-3d chain and the token-based fog read more clearly here than as utilities.
@@ -49,26 +88,12 @@ const css = `
 /* The tilt pivots at the vanishing point; the world inside it is what the camera flies through. */
 .jr-tilt, .jr-world { position: absolute; left: 50%; top: 46%; width: 0; height: 0; transform-style: preserve-3d; }
 .jr-world { left: 0; top: 0; }
-.jr-stage { --cw: 196px; --ch: 250px; }
-@media (min-width: 1280px) { .jr-stage { --cw: 232px; --ch: 296px; } }
-.jr-card {
-    position: absolute; left: 0; top: 0;
-    width: var(--cw); height: var(--ch);
-    margin-left: calc(var(--cw) / -2); margin-top: calc(var(--ch) / -2);
-    transform-style: preserve-3d; opacity: 0;
-}
+/* Photos and text share this unit, so they keep clear of each other (and of the bottom bar) in short windows too. */
+.jr-stage { --u: min(1vw, 1.7vh, 2.1vh - 3.2px); }
+.jr-card { position: absolute; left: 0; top: 0; transform-style: preserve-3d; opacity: 0; }
 /* The painted layers: without this the browser redraws every photo and marker as the camera scales them. */
 .jr-float, .jr-marker > div { will-change: transform; }
 .jr-fog { will-change: opacity; }
-.jr-card[data-shape='l'] {
-    width: calc(var(--ch) * 1.1); height: calc(var(--cw) * 1.02);
-    margin-left: calc(var(--ch) * -0.55); margin-top: calc(var(--cw) * -0.51);
-}
-.jr-float { transition: border-color 0.5s ease, box-shadow 0.5s ease; }
-.jr-float[data-focus='true'] {
-    border-color: var(--gold-text);
-    box-shadow: 0 30px 60px -32px color-mix(in srgb, var(--gold) 50%, transparent);
-}
 .jr-fog { background: color-mix(in srgb, var(--bg) 84%, var(--purple) 16%); }
 [data-theme='light'] .jr-fog { background: color-mix(in srgb, var(--bg) 92%, var(--purple) 8%); }
 .jr-marker {
@@ -98,7 +123,7 @@ const css = `
 }
 .jr-vignette {
     background:
-        linear-gradient(to bottom, var(--bg), transparent 14%, transparent 72%, var(--bg)),
+        linear-gradient(to bottom, var(--bg), transparent 14%, transparent 80%, var(--bg)),
         radial-gradient(ellipse at 50% 46%, transparent 58%, color-mix(in srgb, var(--bg) 75%, transparent) 100%);
 }
 `;
@@ -110,7 +135,7 @@ const css = `
  */
 function YearChapters() {
     return (
-        <ol className="container-x grid gap-16 md:grid-cols-2 md:gap-12 lg:grid-cols-4 lg:gap-6">
+        <ol className="container-x grid gap-12 md:grid-cols-2">
             {journey.map((ch) => (
                 <li key={ch.year} className="flex flex-col gap-4">
                     <div className="flex items-end gap-4">
@@ -125,11 +150,18 @@ function YearChapters() {
                         </h3>
                     </div>
                     <p className="font-serif text-2xl leading-tight text-text">{ch.caption}</p>
-                    <ul className="grid grid-cols-2 gap-2">
+                    <ul className="grid grid-cols-2 gap-x-2 gap-y-3">
                         {ch.photos.slice(0, 4).map((ph, j) => (
                             // Phones: one wide photo with two under it (the 4th is dropped).
-                            <li key={ph.src} className="rise relative aspect-[4/3] overflow-hidden rounded-xl border border-line bg-elev max-md:first:col-span-2 max-md:first:aspect-video max-md:nth-4:hidden">
-                                <Image src={ph.src} alt={ph.alt} fill sizes={`(max-width: 767px) ${j ? 50 : 100}vw, (max-width: 1023px) 25vw, 13vw`} className="object-cover" />
+                            <li key={ph.src} className="rise max-md:first:col-span-2 max-md:nth-4:hidden">
+                                <figure>
+                                    <div className="relative aspect-[3/2] overflow-hidden rounded-xl border border-line bg-elev">
+                                        {/* An upright phone screen keeps its top, where the app shows what it is. */}
+                                        <Image src={ph.src} alt={ph.alt} fill sizes={`(max-width: 767px) ${j ? 50 : 100}vw, 25vw`} className={`object-cover ${ph.tall ? 'object-top' : ''}`} />
+                                    </div>
+                                    {/* Hidden from screen readers: the alt text already says the same, in more detail. */}
+                                    <figcaption aria-hidden="true" className="mt-1.5 text-xs leading-snug text-muted">{ph.label}</figcaption>
+                                </figure>
                             </li>
                         ))}
                     </ul>
@@ -171,46 +203,25 @@ export default function JourneySection() {
         const world = worldRef.current;
         const tilt = tiltRef.current;
 
-        const items = gsap.utils.toArray('[data-card]', world).map((el, g) => {
-            const { k, j, n } = cards[g];
-            return {
-                el,
-                inner: el.firstElementChild,
-                fog: el.querySelector('[data-fog]'),
-                g,
-                k,
-                j,
-                z: markerDepth(k) + GAP * (0.3 + 0.55 * (n > 1 ? j / (n - 1) : 0.5) + (rand(g, 7) - 0.5) * 0.06),
-                phase: rand(g, 4) * Math.PI * 2,
-                speed: 0.45 + 0.35 * rand(g, 5),
-                amp: 9 + 12 * rand(g, 6),
-                o: -1,
-                f: -1,
-            };
-        });
+        const items = gsap.utils.toArray('[data-card]', world).map((el, g) => ({
+            el,
+            inner: el.firstElementChild,
+            fog: el.querySelector('[data-fog]'),
+            k: cards[g].k,
+            phase: rand(g, 4) * Math.PI * 2,
+            speed: 0.45 + 0.35 * rand(g, 5),
+            amp: 4 + 5 * rand(g, 6),
+            o: -1,
+            f: -1,
+        }));
         const markers = gsap.utils.toArray('[data-marker]', world).map((el, k) => {
             el.style.transform = `translate3d(0, 0, ${-markerDepth(k)}px)`;
             return { el, inner: el.firstElementChild, k, o: -1, focus: null };
         });
 
-        // Scatter the cards along the corridor, alternating sides, sized to the viewport.
-        const layout = () => {
-            const W = Math.min(window.innerWidth, 1600);
-            const H = window.innerHeight;
-            items.forEach((c) => {
-                const side = (c.j + c.k) % 2 ? 1 : -1;
-                const x = side * W * (0.2 + 0.17 * rand(c.g, 1));
-                const y = (rand(c.g, 2) - 0.5) * H * 0.52;
-                const ry = -side * (6 + 10 * rand(c.g, 3));
-                c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${-c.z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg)`;
-            });
-        };
-        layout();
-
         const state = { p: 0 };
         const view = { rx: 0, ry: 0, tx: 0, ty: 0 };
         let lastYear = -1;
-        let focusCard = null;
 
         const frame = (time = 0, delta = 16.7) => {
             const cam = CAM_START + state.p * (CAM_END - CAM_START);
@@ -222,42 +233,29 @@ export default function JourneySection() {
             tilt.style.transform = `rotateX(${view.rx.toFixed(3)}deg) rotateY(${view.ry.toFixed(3)}deg)`;
             world.style.transform = `translate3d(${(Math.sin(time * 0.21) * 16).toFixed(2)}px, ${(Math.cos(time * 0.17) * 10).toFixed(2)}px, ${cam.toFixed(1)}px)`;
 
-            // Photos: fade in from the fog, drift, and fade out before they get close to the camera.
-            let best = null;
-            let bestDist = 420;
+            // Photos: come out of the fog around their year's marker, drift, and leave with it.
             items.forEach((c) => {
-                const r = cam - c.z; // < 0: in front of the camera
-                const o = clamp01((r + 2800) / 1000) * clamp01((450 - r) / 350);
-                const oq = Math.round(o * 100) / 100;
-                if (oq !== c.o) {
-                    c.el.style.opacity = oq;
-                    c.el.style.visibility = oq > 0 ? 'visible' : 'hidden';
-                    c.o = oq;
+                const r = cam - markerDepth(c.k); // < 0: in front of the camera
+                const o = yearFade(r);
+                if (o !== c.o) {
+                    c.el.style.opacity = o;
+                    c.el.style.visibility = o > 0 ? 'visible' : 'hidden';
+                    c.o = o;
                 }
-                if (oq <= 0) return;
-                const fog = Math.round(clamp01((-r - 300) / 1800) * 85) / 100;
+                if (o <= 0) return;
+                const fog = Math.round(clamp01((-r - 500) / 1000) * 85) / 100;
                 if (fog !== c.f) {
                     c.fog.style.opacity = fog;
                     c.f = fog;
                 }
                 const a = time * c.speed + c.phase;
-                c.inner.style.transform = `translate3d(${(Math.sin(a * 0.5) * 6).toFixed(2)}px, ${(Math.sin(a) * c.amp).toFixed(2)}px, 0) rotateZ(${(Math.sin(a * 0.8 + 1) * 2).toFixed(2)}deg) rotateY(${(Math.cos(a * 0.6) * 6).toFixed(2)}deg)`;
-                const d = Math.abs(r + FOCUS);
-                if (d < bestDist) {
-                    bestDist = d;
-                    best = c;
-                }
+                c.inner.style.transform = `translate3d(${(Math.sin(a * 0.5) * 6).toFixed(2)}px, ${(Math.sin(a) * c.amp).toFixed(2)}px, 0) rotateZ(${(Math.sin(a * 0.8 + 1) * 1.2).toFixed(2)}deg) rotateY(${(Math.cos(a * 0.6) * 6).toFixed(2)}deg)`;
             });
-            if (best !== focusCard) {
-                if (focusCard) focusCard.inner.dataset.focus = 'false';
-                if (best) best.inner.dataset.focus = 'true';
-                focusCard = best;
-            }
 
             // Year markers: come out of the fog, fill with gold in focus, then pass overhead.
             markers.forEach((m) => {
                 const r = cam - markerDepth(m.k);
-                const o = Math.round(clamp01((r + 2600) / 1400) * clamp01((300 - r) / 500) * 100) / 100;
+                const o = yearFade(r);
                 if (o !== m.o) {
                     m.el.style.opacity = o;
                     m.el.style.visibility = o > 0 ? 'visible' : 'hidden';
@@ -359,7 +357,6 @@ export default function JourneySection() {
             window.addEventListener('pointermove', onMove, { passive: true });
             document.documentElement.addEventListener('pointerleave', onLeave);
         }
-        window.addEventListener('resize', layout);
 
         // ScrollTrigger refreshes itself again on window load.
         ScrollTrigger.sort();
@@ -371,7 +368,6 @@ export default function JourneySection() {
             document.removeEventListener('visibilitychange', sync);
             window.removeEventListener('pointermove', onMove);
             document.documentElement.removeEventListener('pointerleave', onLeave);
-            window.removeEventListener('resize', layout);
             ctx.revert();
         };
     }, [scene]);
@@ -411,19 +407,22 @@ export default function JourneySection() {
                                             {journey.map((ch) => (
                                                 <div key={ch.year} data-marker="" className="jr-marker">
                                                     <div className="flex flex-col items-center px-4 text-center">
-                                                        <span data-num={pad(ch.year)} className="jr-num font-display text-[clamp(7rem,22vw,17rem)] leading-[0.85]">{pad(ch.year)}</span>
-                                                        <span className="mt-4 font-mono text-[0.7rem] uppercase tracking-[0.3em] text-gold-text md:text-xs">
+                                                        <span data-num={pad(ch.year)} className="jr-num font-display text-[clamp(5rem,calc(var(--u)*22),17rem)] leading-[0.85]">{pad(ch.year)}</span>
+                                                        <span className="mt-4 font-mono text-[0.9rem] uppercase tracking-[0.3em] text-gold-text">
                                                             {ch.label} · <span className="text-purple-text">{ch.range}</span>
                                                         </span>
-                                                        <span className="mt-3 max-w-xl font-serif text-[clamp(1.5rem,3.2vw,2.5rem)] leading-[1.1] text-text">{ch.caption}</span>
+                                                        <span className="mt-3 max-w-[min(36rem,calc(var(--u)*40))] text-balance font-serif text-[clamp(1.25rem,calc(var(--u)*3.2),2.5rem)] leading-[1.1] text-text">{ch.caption}</span>
                                                     </div>
                                                 </div>
                                             ))}
                                             {cards.map((c) => (
-                                                <div key={c.key} data-card="" data-shape={(c.k + c.j) % 3 === 1 ? 'l' : 'p'} className="jr-card">
-                                                    <div className="jr-float relative h-full w-full overflow-hidden rounded-xl border border-line bg-elev shadow-card">
-                                                        <Image src={c.src} alt="" fill sizes="22vw" className="object-cover" />
-                                                        <div data-fog="" className="jr-fog pointer-events-none absolute inset-0" />
+                                                <div key={c.key} data-card="" className="jr-card" style={c.style}>
+                                                    <div className="jr-float h-full w-full">
+                                                        <div className="relative h-full w-full overflow-hidden rounded-xl border border-line bg-elev shadow-card">
+                                                            <Image src={c.src} alt="" fill sizes={c.sizes} className="object-cover" />
+                                                            <div data-fog="" className="jr-fog pointer-events-none absolute inset-0" />
+                                                        </div>
+                                                        <p className={`absolute left-1/2 top-full mt-2.5 -translate-x-1/2 text-balance text-center font-mono text-sm leading-tight text-gold-text ${c.tall ? 'w-full' : 'w-max'}`}>{c.label}</p>
                                                     </div>
                                                 </div>
                                             ))}
@@ -464,7 +463,7 @@ export default function JourneySection() {
                                     {TICKS.map((t, k) => (
                                         <span
                                             key={k}
-                                            className={`absolute top-0 font-mono text-[0.6rem] uppercase tracking-[0.2em] transition-colors duration-300 ${k === 0 ? '' : '-translate-x-1/2'} ${k === active ? 'text-gold-text' : 'text-muted'}`}
+                                            className={`absolute top-0 font-mono text-[0.72rem] uppercase tracking-[0.2em] transition-colors duration-300 ${k === 0 ? '' : '-translate-x-1/2'} ${k === active ? 'text-gold-text' : 'text-muted'}`}
                                             style={{ left: `${(t * 100).toFixed(2)}%` }}
                                         >
                                             {journey[k].range}
