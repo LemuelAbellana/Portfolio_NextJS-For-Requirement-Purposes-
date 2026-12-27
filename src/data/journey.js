@@ -71,7 +71,7 @@ export const journey = [
         caption: 'Became lead developer of a startup at Marian TBI and built my first client website.',
         photos: [
             { src: j('daily-grind.webp'), label: 'My first client website', alt: 'Daily Grind Barbershop website' },
-            { src: j('tun-an.webp'), label: 'TUN-AN website', alt: 'Landing page of TUN-AN, a student-led technology company' },
+            { src: j('tun-an.webp'), label: 'TUN-AN, my startup', alt: 'Landing page of TUN-AN, the startup I lead development for at Marian TBI' },
             { src: a('RSO.webp'), label: 'Regional cybersecurity gold', alt: 'Gold medal certificate, cybersecurity, 2026 Regional Skills Olympics' },
             { src: j('guilds.webp'), label: 'Guilds student portal', alt: 'Guilds, the UIC student organizations portal' },
             { src: p('xmas2026.webp'), label: 'UIC Christmas Tree 2026', alt: 'UIC Christmas Tree 2026, a 3D Christmas website' },
